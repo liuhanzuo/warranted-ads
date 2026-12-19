@@ -1,0 +1,323 @@
+[
+  {
+    "title": "Warranty-Backed Bids: bid-linked, verifier-settled performance bonds that restore capability sorting and enable counterfactual-free bid learning in market-based post-training (MPT) of mixed-motive LLM agent swarms",
+    "problem": "Core InsightPro problem: learning-auctions-pricing-P0123 (7 supporting papers, returned by the API in this run): 'Bandits and online selection with strategic participants struggle to reconcile learning efficiency with truthful reporting because arms or providers can manipulate feedback, costs, and bids, coupling exploration, allocation, and payments.' Sharpest instance: learning-auctions-pricing-P0363 (LLM model markets: capability is private, only stochastic ex-post evaluation exists, 'easily causing adverse selection'). Related cross-domain problems: cooperation-norms-P0090 (self-interested LLM multi-agent systems cannot agree on cooperative actions and compensation when individual and collective payoffs diverge), multi-agent-coordination-P0146 (RL for LLM multi-agent collaboration struggles because team contributions are difficult to distinguish), learning-auctions-pricing-P0127 (bid learning under win-only, censored feedback). IMPORTANCE: in a semi-decentralized swarm (public channel, ledger-only platform, shared goal but private information and local incentives), MPT-style self-orchestration only helps if the winning bid identifies the agent that should act; the selected agent is also the only one that gets experience and training signal. OBSTACLE: in MPT (arXiv 2610.22322) a bid is both priority and a revenue share; the winner keeps (1-b_t) of the value flowing back to it and pays nothing but a rent rho (0.05 in the released code) when it fails. The bid is therefore a success-contingent security with limited liability. [derivation] With private success probability theta, private per-turn benefit beta and any increasing win probability P(b), U = P(b)[(1-b)(D_f + theta*Delta) + beta - rho] and d2 logW/db dtheta = -Delta(beta - rho)/W^2: optimal bids are non-increasing in capability when beta > rho (the least capable agent wins), pooled when beta = rho, and only weakly sorted (strength proportional to rho - beta) otherwise; a null action still earns (1-b_t) b_{t+1} v_{t+1} - rho > 0 when the next winner progresses (parasitic credit). A flat fee cannot fix this because the beta_i are private and heterogeneous and a flat fee taxes capable winners equally. MPT avoids the issue only by training bids on TEAM return via counterfactual branches + Bradley-Terry, which presumes cooperative training and resettable environments (MPT Appendix D, limitation 2). STILL UNSOLVED AFTER THE WEB CHECK: yes in this formulation. Recent LLM markets either use cash bids that are paid regardless of outcome (Gemp et al. 2610.22201; Economy of Minds 2606.02859, cash bucket brigade with bankruptcy), or an allocator that estimates success from reputation (AgentLance 2608.23867, IEMAS 2603.17302, contextual-bandit reverse auctions 2602.14476), or staking/slashing protocols without learning or turn auctions (2507.00631, 2512.08737). The economic logic (contingent payments + limited liability -> adverse selection; bonds/warranties as remedies) is classical (Che & Kim 2010; Zheng 2001; Burguet, Ganuza & Hauk 2012; Grossman 1981; Moorthy & Srinivasan 1995) but has not been applied to learned share-based bidding swarms.",
+    "mechanism": "SETTLEMENT RULE (only change to MPT's economy): keep the sealed-bid auction on {0,0.2,0.4,0.6,0.8}, revenue-share recursion v_t = r_t + b_{t+1} v_{t+1} and rent rho; add a bid-linked bond kappa*b_t escrowed by the platform and forfeited if the verifier registers no positive reward on a turn won by the same agent within [t, t+k]: credit_t = (1-b_t) v_t - rho - kappa*b_t*(1-G_t). G_t uses only data the platform already sees (verifier reward stream, turn log), so the platform still makes no decisions; counting only the warrantor's own turns means no rival can make it forfeit. Forfeits are burned by default (ablations: equal redistribution; payment to the displaced runner-up). All-pass reopened turns carry no warranty. SORTING CONDITION [derivation, checked by finite differences in scripts/crosspartial_check.py: 0 violations in 16,026 random draws]: with the bond, the numerator of d2 logW/db dtheta is (kappa - Delta)W + (D_f + theta*Delta + kappa(1-theta))((1-b)Delta + kappa*b) > 0 whenever kappa >= Delta, for ANY private benefit beta, so optimal bids are non-decreasing in capability for any opponents' strategies (most capable bidder wins up to grid resolution). Toy grid check (scripts/sorting_check.py, not an experiment): with beta = 0.3 > rho, MPT settlement gives bid 0.8 for theta <= 0.4 and 0.6 for theta >= 0.6 (anti-sorting); WBB with kappa = Delta gives 0.2/0.4/0.4/0.6/0.6/0.6 for theta = 0.05..0.95. TRAINING: actions keep MPT's per-agent REINFORCE on the new credit (forfeits add an agent- and claim-specific failure signal and remove parasitic credit at high bids); bids are trained on each agent's OWN FACTUAL payoff (REINFORCE on credit + private benefit, no environment restore, no branches), with an entropy floor against censoring (P0127); MPT's counterfactual BT is kept only as a cooperative reference and as an evaluation-only regret measure. Scale of kappa: public rule, kappa0 x largest per-event reward in the role ladder, or kappa0 x ledger mean positive reward [undecided]. Window k: 0 for dense-reward navigation, 2-3 own turns for crafting (40-frame decisions), answer-only 'money-back guarantee' for deep research [undecided]. BORROWED INSIGHTS AND HOW THEY SHAPED IT: learning-auctions-pricing-I0307 (paper 411094, arXiv 2402.14269; post-allocation verification + penalties suppress over-reporting, fails when the outcome is unobservable) -> settle claims ex post against the verifier, restrict to tasks with verifier events; learning-auctions-pricing-I0088 (papers 73986, 245708, 420497; monotone selection + critical payments + exclusion penalties keep strategic arms truthful while learning) -> monotone allocation plus a graded, bid-proportional penalty instead of exclusion so learners can recover; learning-auctions-pricing-I0397 (paper 206384 FairTune; payment tied to verified generation performance makes truthful capability reports an equilibrium) -> closest in-library analogue, moved from a one-shot posted-price market to sequential turn auctions with bucket-brigade credit and learned bidders; learning-auctions-pricing-I0414 (paper 205969, arXiv 2601.21839; pay marginal value relative to the runner-up) -> forfeit-routing ablation; coalition-formation-hedonic-games-I0049 (paper 456712, arXiv 2003.00799; environment-enforced contracts let self-interested learners cooperate where enforcement exists) and cooperation-norms-P0090 member evidence (paper 98545 CoopEval; credible commitments) -> the ledger enforces exactly one contract type, the bond. Outside the library (marketing / IO): warranties and money-back guarantees signal quality because their expected cost falls on low-quality sellers (Grossman 1981; Moorthy & Srinivasan 1995); steep contingent securities invite adverse selection (Che & Kim 2010); loss sharing raises auction revenue (Abhishek, Hajek & Williams, arXiv 1102.3195); limited liability lets likely defaulters win and surety bonds counter it (Zheng 2001; Calveras, Ganuza & Hauk 2004; Burguet, Ganuza & Hauk 2012).",
+    "previous_work": [
+      {
+        "title": "Learning Self-Orchestration in Decentralized Agent Swarms",
+        "url": "https://arxiv.org/abs/2610.22322",
+        "read_depth": "full text (local copy provided for this run, all sections) plus released code; reading-tool receipts for HTML chars 0-24000 and 110000-114038 of 114038",
+        "source_location": "Sec. 2.1-2.3 (bidding, revenue-share recursion, counterfactual Bradley-Terry bid training), Appendix B.1.2 reward and B.1.4 agent design, Appendix D potential limitations (2); code src/economy_engine/engine.py (settle_revenue_share), src/agent_system/agent/orchestra/chain_base.py (winner-only rent 0.05, cf_preference mode), multi_turn_rollout/counterfactual_collector.py",
+        "overlap": "Same auction, bid levels, revenue-share credit and swarm setting; WBB is a modification of its settlement rule.",
+        "difference": "MPT is cooperative: bids are trained on team return via counterfactual branches, the winner's loss is floored at the rent, and there is no failure-contingent cost. WBB adds a bid-linked, verifier-settled bond, analyses sorting under private benefits, and trains bids on own factual payoff without branches."
+      },
+      {
+        "title": "Decentralized LLM Workflows via Sequential Auctions",
+        "url": "https://arxiv.org/abs/2610.22201",
+        "read_depth": "reading tool: HTML chars 0-22466 (abstract, intro, Sec. 2-3.5) and 38500-45000 (Sec. 6 related work, Sec. 7 conclusion) of 84254",
+        "source_location": "Sec. 2.1 sequential spot-market MDP and agent profit, Sec. 2.2 auction mechanisms and credit assignment, Sec. 3.2-3.5 (clone assumption, heterogeneity, auctions under imperfect competition, strategic bidding in 1st-price markets), beginning of Sec. 4 (MLP valuation), Sec. 6 related work, Sec. 7",
+        "overlap": "Self-interested LLM agents bidding for the right to transform a state, bucket-brigade resale credit, heterogeneity in transition reliability, learned bidding policies.",
+        "difference": "Cash prices paid regardless of outcome (no limited-liability security), frozen LLMs with MLP bid heads, focus on imperfect competition and monopsony; no warranties, no share-based bids, no training of acting LLMs, no counterfactual-free alternative to MPT."
+      },
+      {
+        "title": "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions",
+        "url": "https://arxiv.org/abs/2606.02859",
+        "read_depth": "reading tool: abstract page; HTML chars 12000-21000 of 121915 (Sec. 2.1-2.4 agent definition, auctions, transfer rule, adaptation)",
+        "source_location": "Sec. 2.1 agent tuple with fixed bid b_a and wealth W_a; Sec. 2.2 Eq. (1) W_winner <- W_winner - b_winner + r_t, W_prev <- W_prev + b_winner; Sec. 2.3 rent and bankruptcy/replacement",
+        "overlap": "Auction for the right to act with bucket-brigade transfers; MPT adopts its auction.",
+        "difference": "Cash transfers from wealth, so failure is costly through bankruptcy; bids are fixed, LLM weights frozen, selection is evolutionary. WBB keeps MPT's share-based, gradient-trained setting and re-introduces a failure-contingent cost explicitly, with a sorting condition."
+      },
+      {
+        "title": "Markets, Not Planners: Decentralized Orchestration of LLM Agents with Private Information (AgentLance)",
+        "url": "https://arxiv.org/abs/2608.23867",
+        "read_depth": "reading tool: abstract page; HTML chars 0-3000 and 10000-18500 of 68902 (Sec. 3 framework)",
+        "source_location": "Sec. 3.3 allocation score S_i = p_hat_i - alpha*b_i, VCG-style payment Eq. (2)-(3); Sec. 3.5 reputation records",
+        "overlap": "Private information, self-interested LLM agents, incentive-compatible payment, public performance records.",
+        "difference": "Private information is cost; quality is estimated centrally by an allocator from reputation (a decision-making platform); payment is not outcome-contingent; one-shot tasks, no turn-level bucket brigade or RL of acting policies. WBB lets agents self-select by bonding their own capability claims and keeps the platform ledger-only."
+      },
+      {
+        "title": "A Protocol for Trustless Verification Under Uncertainty",
+        "url": "https://arxiv.org/abs/2507.00631",
+        "read_depth": "reading tool: abstract page; HTML chars 0-9000 of 25329 (Sec. 1-3)",
+        "source_location": "Sec. 2 Protocol: falsification condition B > F/P_e (Eq. 1); solver = first agent meeting the bonding requirement or random among bonded agents; bond locked, challenge, slashing",
+        "overlap": "Agents delegating tasks post collateral that is slashed when post-hoc verification finds an error; correctness as equilibrium.",
+        "difference": "Protocol analysis without learning; solver chosen first-come or at random among bonded agents (bond size does not allocate); deters wrong results (moral hazard) rather than sorting capability; no sequential credit chain or share-based bids."
+      },
+      {
+        "title": "Bidding with Securities: Comment",
+        "url": "https://doi.org/10.1257/aer.100.4.1929",
+        "read_depth": "reading tool: AEA abstract page (full abstract); full paper not read",
+        "source_location": "Abstract",
+        "overlap": "Shows that steeper (more success-contingent) securities are more vulnerable to adverse selection when higher returns require higher costs - the economic core of the diagnosis of MPT's share bids.",
+        "difference": "Static seller-revenue analysis of security-bid auctions with human bidders; no learning agents, no sequential bucket brigade, no warranty remedy; WBB's increment is the identification in MPT, the bid-linked warranty and its learning consequences."
+      },
+      {
+        "title": "Signaling Quality with a Money-Back Guarantee: The Role of Transaction Costs",
+        "url": "https://doi.org/10.1287/mksc.14.4.442",
+        "read_depth": "reading tool: Crossref API record with full abstract; full paper not read",
+        "source_location": "Abstract",
+        "overlap": "Money-back guarantees signal quality by exploiting the higher return probability of low-quality products; compares guarantees with price as signals.",
+        "difference": "Consumer-goods signaling game; WBB transfers the logic to turn auctions among learning LLM agents with verifier-settled bonds and a share-based price."
+      },
+      {
+        "title": "Auctions with a Profit Sharing Contract",
+        "url": "https://arxiv.org/abs/1102.3195",
+        "read_depth": "reading tool: arXiv abstract page",
+        "source_location": "Abstract",
+        "overlap": "Profit-sharing plus loss-sharing contracts in auctions; taking the same fraction of losses raises seller revenue.",
+        "difference": "Revenue analysis for a seller; no adverse-selection/sorting analysis for learning agents, no verifier-settled bond."
+      },
+      {
+        "title": "FairTune Market: A Fair and Trustworthy Marketplace for Fine-Tuned LLMs via Posted-Price & Proper-Scoring Mechanisms",
+        "url": "https://insightpro-api.einsia.ai/api/v1/papers/206384",
+        "paper_id": 206384,
+        "read_depth": "InsightPro paper record and entries I0397/P0363 only (structured card); not found on Crossref; full text not read",
+        "source_location": "InsightPro record: thesis, problem, insight, headline result",
+        "overlap": "Conditions payments on verified performance so that LLM providers report capability truthfully; targets adverse selection.",
+        "difference": "One-shot posted-price model market with truncated proper scoring; no auction among agents, no sequential credit, no learned bidding."
+      },
+      {
+        "title": "Optimal Mechanism in a Dynamic Stochastic Knapsack Environment",
+        "url": "https://arxiv.org/abs/2402.14269",
+        "paper_id": 411094,
+        "read_depth": "reading tool: arXiv abstract page; InsightPro record",
+        "source_location": "Abstract; InsightPro insight I0307 member evidence (works/fails when)",
+        "overlap": "Post-allocation penalties based on observed outcomes enforce incentive compatibility.",
+        "difference": "Revenue-optimal seller mechanism for buyers with private demand; no learning agents choosing to act."
+      },
+      {
+        "title": "BE-CTDE: Blockchain-Enabled Multi-Agent Reinforcement Learning with Anomaly Detection and Token Economics",
+        "url": "https://arxiv.org/abs/2610.34121",
+        "read_depth": "reading tool: arXiv abstract page",
+        "source_location": "Abstract",
+        "overlap": "Slashing/burning tokens driven by a behavioural verifier during MARL training, with an incentive condition.",
+        "difference": "Detects deviations from a shared policy (adversaries) and weights policy updates by balances; no auctions, no capability claims, no bid-linked bonds."
+      },
+      {
+        "title": "Insured Agents: A Decentralized Trust Insurance Mechanism for Agentic Economy",
+        "url": "https://arxiv.org/abs/2512.08737",
+        "read_depth": "reading tool: arXiv abstract page",
+        "source_location": "Abstract",
+        "overlap": "'Agents-at-stake': slashable collateral bound to agent identities; insurers price stake.",
+        "difference": "Protocol design for trust and disputes; no learning, no turn auctions, no sorting analysis."
+      },
+      {
+        "title": "Decentralized Reinforcement Learning: Global Decision-Making via Local Economic Transactions",
+        "url": "https://arxiv.org/abs/2007.02382",
+        "read_depth": "reading tool: arXiv abstract page; mechanism details known through Gemp et al. Sec. 2.2",
+        "source_location": "Abstract",
+        "overlap": "Agents buy and sell the right to act; Vickrey auction makes local optimization coincide with global optimum (with clones).",
+        "difference": "Cash Vickrey payments, not share-based; no limited-liability issue; no warranties."
+      }
+    ],
+    "novelty_check": {
+      "search_queries": [
+        "Opening survey: arXiv newest-first 'LLM agents auction bidding'; arXiv newest-first 'multi-agent LLM mechanism design incentive'; arXiv 'survey agentic economy'; Crossref 'survey LLM multi-agent coordination incentives'; Crossref security bids / warranties / Che-Kim / limited liability / surety bonds; DataCite 'agent economy survey LLM markets'; all OpenAlex attempts and two Semantic Scholar searches failed (HTTP 429).",
+        "Cross-check: arXiv newest-first 'multi-agent LLM reinforcement learning credit assignment'; arXiv newest-first 'strategic arms bandit truthful mechanism'; arXiv newest-first 'staking slashing agents'; arXiv 'abs:performance bond AND abs:auction'; arXiv 'costly signaling multi-agent reinforcement learning'; arXiv newest-first 'abs:self-orchestration AND abs:agents'; Crossref 'escrow staking autonomous AI agents task marketplace'; DataCite 'warranty multi-agent', 'staking LLM agents', 'bond auction reinforcement learning agents', 'costly signaling reinforcement learning'; OpenCitations forward citations of Che & Kim 2010 and Abhishek et al. 2013; Semantic Scholar citations of MPT and of Gemp et al.; arXiv 'abs:warranty AND abs:agents' failed 4x (429) at this stage.",
+        "Final: see final_search."
+      ],
+      "closest_work": "Inside the library: FairTune Market (paper 206384; learning-auctions-pricing-I0397/P0363) - performance-contingent payment against capability misreporting in LLM model markets; and the strategic-arm / truthful-bandit line (papers 73986, 458535; I0088, I0408). Outside the library: MPT (2610.22322) itself as the base; Gemp et al. (2610.22201) and Economy of Minds (2606.02859) as LLM auction economies with cash bids; AgentLance (2608.23867) for private-information LLM labor markets; the staking/slashing protocols (2507.00631 trustless verification; 2512.08737 insured agents; 2610.34121 BE-CTDE) for bonds on agent claims; and Che & Kim (2010) / Moorthy & Srinivasan (1995) for the economic logic.",
+      "already_done_test": "Is the claimed core contribution - (i) identifying MPT-style share bids as limited-liability success-contingent securities whose capability sorting depends only on the rent and reverses when private act-benefits exceed it, (ii) a bid-linked verifier-settled bond with sorting condition kappa >= Delta for any private benefit in a sequential bucket-brigade swarm, (iii) using it to train bids on own factual payoff instead of counterfactual branches - already present in any paper found? (i)'s economic logic exists for static security-bid and procurement auctions (Che & Kim 2010; Zheng 2001; Burguet et al. 2012), not for learned LLM swarms or MPT. (ii) Bonds on agent claims exist in staking protocols (2507.00631, 2512.08737) and in MARL slashing (2610.34121), but none ties the bond to the bid in a turn auction, none analyses sorting, none involves share-based credit. (iii) No paper found trains MPT-style bids without counterfactual rollouts via a settlement change. Verdict: not done as a whole; components are known and are cited.",
+      "remaining_contribution": "A substantive transfer + design + learning contribution: (1) a formal, testable diagnosis of MPT's settlement (anti-sorting when beta > rho, pooling at beta = rho, parasitic credit) - a G03 re-examination of the premise that learned bids encode capability; (2) the WBB settlement rule with an explicit sorting condition that holds for any private benefit and requires only a ledger and the verifier stream; (3) the claim, to be tested, that with WBB each agent can learn bids from its own factual payoff, removing MPT's need for counterfactual branches (its stated limitation for irreversible environments) and extending MPT to mixed-motive swarms; (4) a discriminating experiment (warranty vs. flat rent at matched mean charge). Whether (3) holds empirically decides whether this is a full paper or a mechanism note.",
+      "unresolved_risks": [
+        "OpenAlex was unavailable for the whole run (daily credit exhausted, retry-after ~14 h) and Semantic Scholar mostly returned 429 (only citation lookups for MPT, Gemp et al., Chang et al. and library paper 205969 succeeded; its keyword search never did); journal/conference work indexed mainly there (e.g., AAMAS/EC papers on penalties in task-allocation auctions) may be missed.",
+        "Two possibly close precedents were found by title only via Crossref (cross-check and final search) and could not be read: Dellarocas, 'Efficiency through feedback-contingent fees and rewards in auction marketplaces with adverse selection and moral hazard' (ACM EC 2003, doi 10.1145/779928.779930; closed access, abstract elided in the Semantic Scholar record) - the most likely precedent for outcome-contingent platform fees against adverse selection, though for human sellers with reputation feedback; and Kim & Akella, 'Auction-Based Task Allocation Under Untruthful Agents' (AIAA SciTech 2026, doi 10.2514/6.2026-0110; publisher page 403).",
+        "Economics literature on royalty/security auctions with bonds (e.g., Skrzypacz 2013 overview; 'Rent extraction with securities plus cash', JoF 2021) was identified but not read; a cash-plus-security result could already contain the exact sorting condition in static form.",
+        "MPT appeared two months ago (arXiv 2026-10-15); follow-ups that modify its settlement could exist as very recent preprints not yet indexed by the sources that worked.",
+        "Empirical risk: LLM bid heads may stay prompt-dominated so that private benefits do not induce anti-sorting (diagnosis would then lack practical bite)."
+      ],
+      "final_search": [
+        {
+          "group": 1,
+          "source": "arXiv",
+          "sort": "newest first",
+          "query": "abs:\"revenue share\" AND abs:\"bid\" AND abs:\"agents\"",
+          "candidates": "0 hits",
+          "judgment": "no preprint describing share-based agent bids with bonds; absence is weak evidence (exact-term search)"
+        },
+        {
+          "group": 2,
+          "source": "arXiv",
+          "sort": "relevance",
+          "query": "abs:\"warranty\" AND abs:\"auction\" (auction-theory phrasing)",
+          "candidates": "0 hits",
+          "judgment": "warranty auctions not on arXiv; economics literature lives in journals (covered via Crossref)"
+        },
+        {
+          "group": 3,
+          "source": "arXiv",
+          "sort": "relevance",
+          "query": "abs:\"contingent payments\" AND abs:\"auction\"; abs:\"security-bid\"",
+          "candidates": "0 hits; 2 hits (SMRA welfare 1510.00295; log-supermodularity / single crossing note 2611.38103)",
+          "judgment": "no ML application of contingent-payment auctions; the single-crossing note is pure math"
+        },
+        {
+          "group": 4,
+          "source": "arXiv",
+          "sort": "newest first",
+          "query": "abs:\"bucket brigade\"",
+          "candidates": "38 hits, mostly quantum RAM; 'Pass the Bucket' robot load balancing (2608.27085); OR bucket brigades (2604.17127)",
+          "judgment": "no recent bucket-brigade credit-assignment work with bonds"
+        },
+        {
+          "group": 5,
+          "source": "arXiv",
+          "sort": "newest first",
+          "query": "abs:\"counterfactual\" AND abs:\"bidding\" AND abs:\"LLM\"",
+          "candidates": "1 hit (CABAL peer-review collusion, 2609.05227)",
+          "judgment": "no work replacing counterfactual bid training"
+        },
+        {
+          "group": 6,
+          "source": "arXiv",
+          "sort": "newest first",
+          "query": "abs:\"skin in the game\" AND abs:\"agents\"; abs:\"warranty\" AND abs:\"agents\"; abs:\"collateral\" AND abs:\"LLM agents\" (finance/insurance phrasing)",
+          "candidates": "skin-in-the-game: 2 irrelevant; warranty: 'Insurance of Agentic AI' (2606.05449, insurance products incl. performance warranties, no mechanism); collateral: 'Insured Agents' (2512.08737)",
+          "judgment": "staking/insurance for agents is an active protocol topic, but none ties bonds to bids in turn auctions or to learning"
+        },
+        {
+          "group": 7,
+          "source": "arXiv",
+          "sort": "newest first",
+          "query": "abs:\"adverse selection\" AND abs:\"LLM agents\"; abs:\"agent swarm\" AND abs:\"bidding\"; abs:\"credit assignment\" AND abs:\"auction\" AND abs:\"agents\"; abs:\"bond\" AND abs:\"multi-agent reinforcement learning\"; abs:\"limited liability\" AND abs:\"learning\"",
+          "candidates": "AI-Work labour-market simulation (2512.04988); MPT itself; Economy of Minds; CASI; ETHOS governance (2412.17114, limited-liability legal entities)",
+          "judgment": "no overlap with the core contribution; AI-Work studies adverse selection descriptively without a mechanism"
+        },
+        {
+          "group": 8,
+          "source": "Crossref",
+          "sort": "relevance",
+          "query": "money-back guarantee signaling quality (marketing phrasing)",
+          "candidates": "Moorthy & Srinivasan, Marketing Science 1995",
+          "judgment": "source of the signaling logic; consumer markets only"
+        },
+        {
+          "group": 9,
+          "source": "Crossref",
+          "sort": "relevance",
+          "query": "performance bonds procurement auctions default efficient selection (procurement phrasing); decommitment penalty learning agents task allocation (MAS-contracting phrasing)",
+          "candidates": "empirical procurement papers; Abdallah & Lesser AAMAS 2006; Kim & Akella AIAA 2026 (title only)",
+          "judgment": "Kim & Akella unread - recorded as unresolved risk"
+        },
+        {
+          "group": 10,
+          "source": "Crossref",
+          "sort": "relevance",
+          "query": "feedback-contingent fees auction marketplaces adverse selection moral hazard (platform-fee phrasing); outcome-contingent payment task allocation auction agents penalty failure (MAS phrasing)",
+          "candidates": "Dellarocas ACM EC 2003 (title only; abstract elided, closed access); Kim & Akella AIAA 2026 (title only); contingent payment auction in multidimensional procurement (EJOR 2013); outcome-contingent transfers (SSRN 2023)",
+          "judgment": "outcome-contingent fees against adverse selection exist for human auction marketplaces and procurement; no learned agents or turn auctions; Dellarocas unread - recorded as unresolved risk"
+        },
+        {
+          "group": 11,
+          "source": "DataCite",
+          "sort": "relevance",
+          "query": "revenue sharing bids reinforcement learning agents warranty",
+          "candidates": "0 hits",
+          "judgment": "-"
+        },
+        {
+          "group": 12,
+          "source": "Semantic Scholar (curl)",
+          "sort": "citations",
+          "query": "papers citing MPT (arXiv:2610.22322), Gemp et al. (arXiv:2610.22201), Chang et al. (arXiv:2007.02382), library paper 205969, library papers 73986 and 411094; keyword search 'warranty bond bidding LLM agents'",
+          "candidates": "MPT: 1 citing paper (reward hacking spreads in agent swarms, 2611.30185). Gemp: 0. Chang et al.: 22, including Gemp, PoA of first-price agentic markets (2610.20587), Pandora's AI Model Routing Box (2608.20316; Pandora's Bidder: specialists decide whether to pay for self-assessment before claiming a query at a posted price), Market-based Architectures in RL and Beyond (2503.05828), Mechanism-Based Intelligence (2512.20688; differentiable Groves prices). Library paper 205969: 6. Keyword search: HTTP 429 on all 5 attempts. Citations of 73986 and 411094: 429, queue stopped at 05:28.",
+          "judgment": "no follow-up of MPT, Chang et al. or Gemp et al. adds failure-contingent bonds or share-based bids; Pandora's Bidder is the nearest on costly self-assessment (cash/posted price, no warranty); the S2 keyword search and two citation lookups remain unchecked"
+        },
+        {
+          "group": 13,
+          "source": "OpenAlex",
+          "sort": "-",
+          "query": "planned: warranty signaling auction adverse selection; royalty bids limited liability",
+          "candidates": "UNAVAILABLE: HTTP 429, retry-after 51951 s, rate-limit remaining 0",
+          "judgment": "not searched - gap recorded, compensated with Crossref/DataCite/OpenCitations"
+        },
+        {
+          "group": 14,
+          "source": "InsightPro semantic (all domains)",
+          "sort": "meaning",
+          "query": "bid-proportional bond forfeited without verifiable progress; revenue-share bids with limited liability; agents trained on own payoffs in an internal market",
+          "candidates": "learning-auctions-pricing P0328, P0217, I0408, I0397 ...",
+          "judgment": "library and web point to the same kind of work (performance-contingent payment, truthful bandit mechanisms); the closest work outside the library (MPT, Gemp, EoM, staking protocols) is closer to the core contribution than anything inside it"
+        }
+      ],
+      "closest_outside_library": "MPT (arXiv 2610.22322, first listed 2026-10-15, now v2) is the base system and the closest work: same auction and credit; differs by having no failure-contingent cost and cooperative counterfactual bid training. Next closest: Economy of Minds (arXiv 2606.02859, 2026-06-01) - cash bucket brigade where failure costs wealth (bankruptcy) but bids are fixed and weights frozen; Gemp et al. (arXiv 2610.22201, 2026-10-15) - self-interested cash-bid LLM markets with learned MLP bidders; 'A Protocol for Trustless Verification Under Uncertainty' (arXiv 2507.00631, v9) - bonded solver claims slashed after post-hoc verification, without learning or bid-linked allocation. None combines share-based bids, bid-linked bonds, a sorting analysis and learned acting policies.",
+      "library_web_crosscheck": [
+        {
+          "entry": "learning-auctions-pricing-P0123 (core problem)",
+          "library_says": "Online selection with strategic participants struggles to reconcile learning efficiency with truthful reporting; allocation, payments and exploration are coupled.",
+          "web_found": "MESHA strategic linear bandits with grim-trigger elimination (arXiv 2607.14706, 2026-07-16); truthful reverse auctions with contextual MAB for LLM selection (arXiv 2602.14476, 2026); AgentLance VCG-style payments + reputation (arXiv 2608.23867, 2026); IEMAS VCG matching (arXiv 2603.17302, 2026-03-18).",
+          "agree": "Agree - active and not solved; recent solutions rely on a central learner/allocator estimating quality or on exclusion.",
+          "change": "Narrowed the problem to private success probability (capability) with share-based settlement and a ledger-only platform, where central quality estimation is unavailable."
+        },
+        {
+          "entry": "learning-auctions-pricing-P0363",
+          "library_says": "Capability is private and evaluation stochastic, causing adverse selection in LLM model markets.",
+          "web_found": "Gemp et al. (2610.22201) cite LLMs as miscalibrated judges of their own success; AgentLance (2608.23867) diagnoses inaccurate cost self-estimation as a market failure (cost, not capability); AI-Work (2512.04988, 2025-12-04) names adverse selection in AI labour markets.",
+          "agree": "Agree.",
+          "change": "Settle claims ex post against the verifier instead of relying on ex-ante self-assessment."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0307 (paper 411094)",
+          "library_says": "Post-allocation verification and penalties suppress over-reporting; fails if the true outcome is unobservable.",
+          "web_found": "Abstract of arXiv 2402.14269 read ('essential penalty scheme for incentive compatibility'); slashing after verification in agent protocols 2507.00631 (v9, 2025-07) and MARL BE-CTDE 2610.34121 (2026-10-25). Forward citations via Semantic Scholar not obtained (429).",
+          "agree": "Agree, including the observability condition.",
+          "change": "Restricted WBB to verifier-event tasks; deep research only gets an answer-level warranty."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0088 (papers 73986, 245708, 420497)",
+          "library_says": "Monotone selection + critical payments + exclusion penalties keep strategic arms truthful with low regret.",
+          "web_found": "Abstract of arXiv 1706.09060 read; MESHA (2607.14706) still uses elimination (grim trigger) in 2026.",
+          "agree": "Agree, but exclusion is harsh for learners that improve over training.",
+          "change": "Graded, bid-proportional forfeits instead of exclusion."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0397 (paper 206384, FairTune)",
+          "library_says": "Payments tied to verified performance make truthful capability reports an equilibrium in fine-tuned LLM markets.",
+          "web_found": "Paper not found on Crossref; no independent web confirmation obtained.",
+          "agree": "Unverified outside the library.",
+          "change": "Used only as an in-library analogue, not as evidence for WBB."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0414 (paper 205969)",
+          "library_says": "Paying marginal value relative to the runner-up aligns compute with welfare.",
+          "web_found": "Abstract of arXiv 2601.21839 read (reverse second-price auction for LLM services). Forward citations not obtained (S2 429).",
+          "agree": "Agree.",
+          "change": "Kept as a forfeit-routing ablation only."
+        },
+        {
+          "entry": "coalition-formation-hedonic-games-I0049 (paper 456712)",
+          "library_says": "Environment-enforced contracts let self-interested learners form cooperation, only where enforcement exists.",
+          "web_found": "Abstract of arXiv 2003.00799 read; 2026 agent protocols (2507.00631, 2512.08737) and BE-CTDE implement enforcement by stake/slashing.",
+          "agree": "Agree.",
+          "change": "Platform enforces exactly one contract (the bond) to stay ledger-only."
+        },
+        {
+          "entry": "neighbour: agentic-rl-I0108 / SALE (paper 102543, arXiv 2602.02751)",
+          "library_says": "Auction routing on short strategies with cost-value scoring reduces reliance on the largest model.",
+          "web_found": "Abstract read; Gemp et al. and AgentLance are later market-routing work.",
+          "agree": "Agree.",
+          "change": "SALE's scoring is done by a central mechanism; WBB avoids central scoring."
+        },
+        {
+          "entry": "neighbour: cooperation-norms-P0090 (papers 189137 Shapley-Coop, 98545 CoopEval)",
+          "library_says": "Self-interested LLM agents need credible commitments / compensation to cooperate.",
+          "web_found": "Abstract of arXiv 2506.07388 read (Shapley-based pricing and negotiation).",
+          "agree": "Agree.",
+          "change": "Commitment realised as a bonded bid rather than negotiated transfers."
+        }
+      ]
+    },
+    "experiment": "Sketch (future work; nothing has been run). Environments: MPT's released crafting (MineStudio Iron Pickaxe) and navigation (VLN-CE R2R) setups with the same three roles, SFT checkpoints and FLOP accounting; deep research only for the answer-warranty variant. Mixed motive: private per-won-turn benefit beta_i (uniform; concentrated on the agent weakest for the current sub-goal; or a 'hoarding' bonus), bids trained on own payoff. Arms: (A) MPT cooperative counterfactual BT, beta = 0 (reference); (B) MPT settlement, own-payoff bids, beta > rho; (C) B + flat rent raised to WBB's mean per-turn charge; (D) WBB kappa >= Delta; (E) WBB kappa < Delta; (F) WBB + factual bid learning in the cooperative case vs (A) at matched FLOPs; forfeit-routing ablations (burn / redistribute / runner-up). Measures: sorting index (rank correlation of winning bid with realized own progress on contested turns); selection regret from evaluation-only counterfactual branches; parasitic-credit share (positive credit on turns with G_t = 0); stall rate (all-pass reopenings); credit reach (mean product of pass-back shares); episode and held-out reward. Predictions: P1 sorting index < 0 and reward drop in (B); P2 (D) restores sorting and most reward, (E) partially, (C) fails or raises stalls - the (C) vs (D) contrast at matched mean charge discriminates 'failure-contingent cost' from 'any cost'; P3 (F) approaches (A) at lower FLOPs (no branch rollouts); P4 lower parasitic-credit share; P5 gains grow with heterogeneity of beta_i. Undecided: kappa normalisation, window k per task, exploration scheme for censored losers, exact compute budget (roughly 2-3x one MPT training run).",
+    "failure_conditions": [
+      "Injecting private benefits beta > rho does NOT lower the sorting index of own-payoff-trained MPT bids (LLM bid heads stay prompt-dominated) - the diagnosis then has no practical bite.",
+      "WBB restores sorting but team reward does not improve, or flat rent at matched mean charge does as well as WBB - then failure-contingency is not what matters.",
+      "Warranties induce risk-averse passing: stall rate rises and reward falls (bonds too large relative to grid / reward scale).",
+      "Goodhart: own-progress windows push agents toward quick verifiable rewards; sorting improves but final reward (late milestones) drops.",
+      "Bid depression under bonds shrinks pass-back shares so the bucket brigade no longer carries late rewards to early enabling actions (credit reach collapses).",
+      "Factual own-payoff bid learning fails because losers get no feedback (censoring, P0127), so counterfactual branches remain necessary - WBB would then only be a mixed-motive incentive fix, not a training simplification.",
+      "In sparse-verifier tasks (deep research) the warranty is uninformative or the verifier is gamed (reward hacking, cf. arXiv 2611.30185)."
+    ],
+    "scientific_potential": "Conditional positive. If it holds, it adds (a) an understanding: learned bids in share-based agent markets encode capability only to the extent the settlement charges failure, which explains when MPT-style self-orchestration survives self-interest; (b) a capability: incentive-aligned self-orchestration for mixed-motive swarms under a ledger-only platform, and possibly bid learning without counterfactual rollouts (MPT's limitation 2). Strongest grounds: an exact comparative-statics derivation (checked numerically) that mirrors established economics (Che & Kim 2010; limited-liability procurement; warranty signaling), and MPT's own code history showing that own-payoff bid learning is sensitive to who pays for useless turns. Weakest link: whether LLM bid policies trained by REINFORCE actually respond to these incentives at MPT's scale, and whether factual bid learning overcomes censoring. Relative to the strongest related work the remaining contribution is substantive but partly a transfer: the economic mechanism is known; the increment is identifying it in learned LLM swarms, the bid-linked verifier-settled rule with its sorting condition in a sequential bucket-brigade setting, and the learning consequences. It supports a paper if P1-P2 hold empirically (diagnosis + fix); if P3 also holds it becomes a stronger paper extending MPT to irreversible and mixed-motive settings. If P1 fails, it shrinks to a mechanism-design note. No acceptance is implied; key prior work found by title only (Dellarocas 2003, Kim & Akella 2026) and the unread overview Skrzypacz 2013 must be checked first."
+  }
+]

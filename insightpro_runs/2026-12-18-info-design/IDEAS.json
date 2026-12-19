@@ -1,0 +1,317 @@
+[
+  {
+    "title": "Know Your Value, Not Your Rival: Leakage-Budgeted Disclosure Keeps Bids Informative in Market-Based Post-Training of Agent Swarms",
+    "problem": "In market-based post-training (MPT, arXiv 2610.22322) the winning bid is an equity share of the winner's income that is passed back to the previous actor, so one number is at once the allocation priority, the price and the backward training credit (v_t = r_t + b_{t+1} v_{t+1}; credit (1-b_t) v_t). In the user's semi-decentralized, mixed-motive setting, the platform keeps only the rules and the ledger. It does not decide who acts, but it must decide what bidders see: rival bid histories, fulfillment rates, advertisements, bottleneck hints. Showing nothing, as MPT does today, is itself such a choice. No existing criterion tells the designer which disclosures improve allocation and which turn bids into shaded competition reports that cut the credit horizon, or that trigger herding. This instantiates InsightPro learning-auctions-pricing-P0127 (24 papers: repeated-auction bidders struggle to learn from limited feedback because bids jointly determine winning, payment and feedback visibility). In MPT the bid additionally sets upstream training credit. The designer-side counterpart is stackelberg-commitment-design-P0077 (10 papers: disclosure design when receivers' responses are unknown). Here the receivers are LLM bidders that are being trained on the very signals shown to them. Web check (Dec 2026): the bidder-side problem is still active (arXiv 2605.22438, 2603.07207). We found no work that varies disclosure inside market-based post-training or links disclosure to the credit role of bids.",
+    "mechanism": "Leakage-Budgeted Disclosure (LBD). Settlement is unchanged (first-price revenue share, winner-paid rent 0.05, floor reopen); only the views change. (1) Bid-phase view (private) = environment observation, role, a private own-value certificate cert_i(kappa) and an optional public common-value tier com(kappa). kappa is a coarse ledger state class. The certificate is a K-tier summary of the agent's own sliding-window record in kappa: the outcome advantage after its wins over an actor-independent baseline, g_i(kappa) = mean[R_{t:t+H} | i won at kappa] - Rbar(kappa), and its fulfillment rate. Both are built from environment outcomes, not settled profits, so that downstream shading does not contaminate them, and are refined with the agent's own counterfactual-branch records. com(kappa) = Rbar(kappa) carries no identity. (2) Never shown at bid time: rival bids or past bids, recent winners' identities, rival reputations or fulfillment rates, platform bottleneck recommendations, pre-bid public-channel announcements. (3) Act-phase view (public) = public channel and ledger summary. All advertising, claims and track records go here. MPT already uses separate bid and act prompts, so this phase separation is free. (4) Leakage audit: Lambda(sigma) = E[log q(B_-i | o_i, sigma_i) - log q(B_-i | o_i)], where q is a small held-out probe over the 5 bid levels. Only certificate designs with Lambda <= epsilon are accepted, with a re-audit every N iterations. Residual leakage from o_i alone is also reported, as a bound on platform leverage. (5) Mixed-motive bid training: the Bradley-Terry label on counterfactual branches becomes lambda*R_team + (1-lambda)*Profit_i (lambda = 1 is MPT). Theory, derived here and checked numerically on MPT's grid in tools/share_br_check.py: with J_i(b) = W_i(b|x_i)[lambda*Delta_i + (1-lambda)((1-b)v_i - c)], (A) selfish equity bids with c = 0 are value-blind (known; DeMarzo-Kremer-Skrzypacz 2005); (B) if the rival maximum bid is known, every winning best response for lambda < 1 is the lowest level above it, independent of Delta and v. Under rival uncertainty b* is nondecreasing in Delta (single crossing: an insurance motive). So rival-predictive disclosure converts importance reports into competition reports and drives handoff bids to the 0.2 floor; the credit horizon then decays as 0.2^k instead of 0.6^k-0.8^k. Borrowed insights: learning-auctions-pricing-I0131 (competing-bid hints enable optimal shading; m182587, used inverted), learning-auctions-pricing-I0343 (a platform that does not set prices shapes learned sellers via presentation; 183783, 376946), stackelberg-commitment-design-I0099 + I0136 (private vs public signals; asymmetric signals under mixed values, m408474), multi-agent-coordination-I0116 (shared-evidence bias; calibrated probabilities beat actions; 204405, 103095). Cross-domain transfer: MPT bids recast as security/equity bids (finance and auction theory) and FCC anonymous bidding (market design).",
+    "previous_work": [
+      {
+        "title": "Learning Self-Orchestration in Decentralized Agent Swarms (MPT)",
+        "url": "https://arxiv.org/abs/2610.22322",
+        "read_depth": "full text (local copy /scratch/arxiv_2610.22322/paper.txt) + released code (auction.py, engine.py, chain_base.py, counterfactual_driver.py, bid prompts) + abstract page fetched with the reading tool",
+        "source_location": "web (arXiv) and local background copy; not in InsightPro (paper lookup returned 404)",
+        "overlap": "Base setting: sealed discrete bids, highest bid acts, the bid as a revenue share flowing back along the chain, Bradley-Terry bid training on counterfactual branches at contested turns. Its random-credit ablation (about 42 vs 31) shows that bid magnitudes carry credit information.",
+        "difference": "Bidders see only the environment state (no market information); disclosure is never varied; bids are trained with the team-return preference (lambda = 1) only on contested turns. No account of how information changes the credit role of bids, and no mixed motives in bidding."
+      },
+      {
+        "title": "Decentralized LLM Workflows via Sequential Auctions (Gemp et al.)",
+        "url": "https://arxiv.org/abs/2610.22201",
+        "read_depth": "full-text sections via the reading tool: HTML chars 0-22500 (intro, setup, bidding algorithms MD/TS/Bayes/PPO, 1st/2nd/CCV protocols) and 30500-36500 (monopsony failure, market density sweeps)",
+        "source_location": "web (arXiv HTML); not in InsightPro (404)",
+        "overlap": "Closest outside the library on mechanism: bucket-brigade first-price markets of LLM agents; bids are shaded; monopsony (a single eligible buyer) bids the minimum and breaks backward value flow; Vickrey needs subsidies and CCV starves upstream agents.",
+        "difference": "LLMs frozen; only an MLP bidder per agent is trained (MD/TS with binary win/loss feedback); absolute prices rather than equity shares; the remedy is more competitors per niche. No disclosure arms, no LLM post-training with market credit, no own-value certificate or leakage budget, no mixed-motive lambda."
+      },
+      {
+        "title": "Who Should Know What? Empirical Information Design for Multi-Agent LLM Economies (Erdogan et al.)",
+        "url": "https://arxiv.org/abs/2611.07667",
+        "read_depth": "abstract page + HTML chars 0-18000 of 110696 (intro, framework, disclosure-policy definitions, first results) via the reading tool",
+        "source_location": "web (arXiv HTML); not in InsightPro (404)",
+        "overlap": "Closest outside the library on concept: compares information-sharing policies while holding the rules fixed, in LLM-agent markets (trade, bargaining, double auctions); frames 'value discovery vs value capture'.",
+        "difference": "Inference-time frontier models, no credit chain and no training; results are model-dependent; no structural rule for which signals to show. We give a mechanism-level criterion (own-value vs rival-predictive information), an audited budget, and predictions about sign and crossover inside training."
+      },
+      {
+        "title": "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions",
+        "paper_id": "202368",
+        "url": "https://arxiv.org/abs/2606.02859",
+        "read_depth": "InsightPro full paper card + HTML table of contents, Appendix A (bids approximate values), C.1 (Theorem 1: V* - eps <= beta_inf <= V*) and C.5 (collusion and cartels) via the reading tool",
+        "source_location": "InsightPro paper 202368 (multi-agent-coordination) + web (arXiv HTML)",
+        "overlap": "Closest inside the library: LLM agents bid in auctions for the right to act; later actors pay earlier ones; bids approach the value of the state.",
+        "difference": "Each agent's bid is fixed at birth and the population (prompts, bids) evolves through bankruptcy and entry with LLM weights frozen, rather than gradient post-training; convergence of bids to value relies on entry at incumbent bid + epsilon, which MPT's fixed three-agent population lacks; no disclosure design. LBD replaces entry pressure with competitive uncertainty plus self-calibration."
+      },
+      {
+        "title": "Information Design in Multi-Agent Reinforcement Learning (Lin et al.)",
+        "paper_id": "195042",
+        "url": "https://arxiv.org/abs/2305.06807",
+        "read_depth": "InsightPro paper card + HTML chars 40-5040 (abstract, introduction start) via the reading tool + Semantic Scholar forward citations (25 citers, none on auctions or LLM swarm training)",
+        "source_location": "InsightPro paper 195042 (stackelberg-commitment-design) + web",
+        "overlap": "A learned sender shapes receivers' RL trajectories through signals; obedience constraints keep signals credible.",
+        "difference": "No auctions, prices or credit chain. The sender holds private state information, whereas our platform only summarises the ledger. We use a structured, audited signal family rather than a learned signaller (this was candidate C3, rejected as too close)."
+      },
+      {
+        "title": "Artificial Intelligence and Auction Design (Banchio and Skrzypacz)",
+        "url": "https://arxiv.org/abs/2202.05947",
+        "read_depth": "abstract page via the reading tool (chars 0-3000)",
+        "source_location": "web (arXiv); not found in InsightPro by semantic search",
+        "overlap": "Feedback design changes what learning bidders converge to in first-price auctions: Q-learners tacitly collude without feedback; minimum-bid-to-win feedback restores competition.",
+        "difference": "Symmetric, always-contested, tabular Q-learning bidders with no credit role. Our H2/H3 predict when their sign reverses: at uncontested handoffs and for intermediate-to-high lambda, rival information lowers bids and shortens the credit horizon."
+      },
+      {
+        "title": "InfoBid: A Simulation Framework for Studying Information Disclosure in Auctions with Large Language Model-based Agents",
+        "url": "https://arxiv.org/abs/2503.22726",
+        "read_depth": "abstract page via the reading tool (chars 0-3000)",
+        "source_location": "web (arXiv); not in InsightPro (404)",
+        "overlap": "Disclosure trade-off in auctions with LLM bidders: more information improves allocation but can lower revenue by reducing uncertainty.",
+        "difference": "Second-price ad auctions, simulation only, revenue as the objective. In MPT the 'revenue' is upstream training credit and the auction is first-price equity, so the trade-off has a different sign structure."
+      },
+      {
+        "title": "Learning to Mitigate AI Collusion on Economic Platforms (Brero et al.)",
+        "paper_id": "183783",
+        "url": "https://arxiv.org/abs/2202.07106",
+        "read_depth": "InsightPro paper card + abstract page via the reading tool",
+        "source_location": "InsightPro paper 183783 (learning-auctions-pricing, insight I0343) + web",
+        "overlap": "A platform that does not set prices learns display rules that change RL sellers' incentives (Stackelberg POMDP).",
+        "difference": "Pricing and buy-box presentation, not dual-role bids; the platform learns rules, whereas we propose and audit an information rule with a credit-preserving rationale."
+      },
+      {
+        "title": "Leveraging the Hints: Adaptive Bidding in Repeated First-Price Auctions",
+        "paper_id": "182587",
+        "url": "https://arxiv.org/abs/2211.06358",
+        "read_depth": "InsightPro paper card + abstract page via the reading tool (chars 0-3500)",
+        "source_location": "InsightPro paper 182587 (learning-auctions-pricing-I0131) + web",
+        "overlap": "Hints about the highest competing bid let a first-price bidder approach regret-optimal shading; interval hints beat point hints.",
+        "difference": "Bidder-side regret is the goal. We invert it: hint quality is exactly what destroys credit in MPT, so the platform withholds it and measures it with the leakage probe."
+      },
+      {
+        "title": "Bidding with Securities: Auctions and Security Design (DeMarzo, Kremer, Skrzypacz)",
+        "url": "https://www.nber.org/papers/w10891",
+        "read_depth": "NBER abstract page via the reading tool (chars 0-3000 and 2384-4384); AER 2005 version located via Crossref",
+        "source_location": "web (NBER, Crossref); outside InsightPro",
+        "overlap": "Theory of auctions in which bids are shares of future cash flow; steeper securities raise revenue; a fixed cost matters for separation (our Proposition A).",
+        "difference": "Static, rational bidders, a single seller, no learning, no disclosure-to-credit link and no chain of resales."
+      },
+      {
+        "title": "Auction Design and Tacit Collusion in FCC Spectrum Auctions (Bajari and Yeo)",
+        "url": "https://www.nber.org/papers/w14441",
+        "read_depth": "NBER abstract page via the reading tool (chars 1111-3611)",
+        "source_location": "web (NBER, Crossref); outside InsightPro",
+        "overlap": "Market-design precedent for withholding rival information (anonymous bidding, limited information procedures) to limit coordination.",
+        "difference": "Human bidders in spectrum auctions; the motive is anti-collusion, not preserving the informativeness of bids as credit."
+      },
+      {
+        "title": "Rules, Not Roles: Evolving Mechanisms for Collective Search in Multi-Agent MLE (AMMA)",
+        "url": "https://arxiv.org/abs/2612.28492",
+        "read_depth": "abstract page + HTML chars 2525-7525 (introduction, including the information-disclosure rule facet) via the reading tool",
+        "source_location": "web (arXiv); not in InsightPro (404)",
+        "overlap": "Treats information disclosure as a system rule facet and reports diversity collapse under shared reward and public history.",
+        "difference": "Evolves rules for ML-engineering search at inference time; no auctions, prices or credit; no disclosure theory."
+      },
+      {
+        "title": "Design Information Disclosure under Bidder Heterogeneity in Online Advertising Auctions: Implications of Bid-Adherence Behavior (Zhu and Song)",
+        "url": "https://arxiv.org/abs/2410.05535",
+        "read_depth": "abstract page via the reading tool (chars 212-4922); SSRN page returned 403",
+        "source_location": "web (arXiv; found via Crossref and web search in the final search)",
+        "overlap": "Marketing-side platform disclosure design: the platform shows bid recommendations; 'bid-adhering' advertisers follow them; moderate extra disclosure raises revenue and efficiency in GSP counterfactuals.",
+        "difference": "Human advertisers, GSP, structural estimation; no credit role of bids and no training. Gives the main competing prediction for our D2 (bottleneck-hint) arm: LLM bidders may be bid-adherers."
+      },
+      {
+        "title": "Markets, Not Planners: Decentralized Orchestration of LLM Agents with Private Information (AgentLance)",
+        "url": "https://arxiv.org/abs/2608.23867",
+        "read_depth": "abstract page via the reading tool (chars 0-3500)",
+        "source_location": "web (arXiv; found as a forward citation of Economy of Minds via Semantic Scholar)",
+        "overlap": "Repeated LLM labour market where bids come from private costs and public reputation.",
+        "difference": "VCG-style payments, under which rival information cannot be used to shade; inference-time; no credit chain."
+      },
+      {
+        "title": "Collusion with Competitive Marginals: Price-Level Audits Are Blind by Construction",
+        "url": "https://arxiv.org/abs/2607.26385",
+        "read_depth": "abstract only (arXiv API search result, final search)",
+        "source_location": "web (arXiv)",
+        "overlap": "LLM bidding agents from the same model show correlated residual bid components (+0.053, versus about 0 across models) that single-agent audits miss.",
+        "difference": "Audit paper, not disclosure design. Relevant as a risk: MPT's three agents share a base model, so rivals' bids may be predictable without any disclosure (high residual leakage)."
+      }
+    ],
+    "novelty_check": {
+      "search_queries": [
+        "Opening survey (12 groups): arXiv website search, newest first: 'LLM agents auction bidding'; '\"information design\" LLM agents'; '\"market-based\" multi-agent LLM credit assignment' (0 hits); 'economy agents auction LLM self-orchestration'; survey '\"Bayesian persuasion\" learning'; survey '\"mechanism design\" \"multi-agent\" LLM'. Crossref: 'information disclosure in repeated auctions bidder learning'; 'information design survey Bayesian persuasion'; 'learning to bid repeated first-price auctions feedback disclosure winning bid'. DataCite: 'information design multi-agent reinforcement learning'. Web search for Lin et al. Failed (429): arXiv API x2, OpenAlex x3, Semantic Scholar x1, arXiv website x2.",
+        "InsightPro: 2 domain searches; domain map of learning-auctions-pricing; 10 semantic searches (auction-coordinated agents, platform feedback disclosure, signalling revenue/efficiency, multi-receiver information design and herding, mixed-motive incentive design, LLM herding, AI collusion in first-price auctions); 10 entries read in full; 11 paper cards.",
+        "Cross-check (arXiv API, date-sorted): abs:first-price AND learning AND feedback AND bidding; abs:'information design' AND auction AND learning; abs:'bucket brigade'; abs:auction AND 'credit assignment' AND agents; abs:'information design' AND 'multi-agent'; abs:herding AND 'LLM agents'; abs:first-price AND hints; abs:'algorithmic collusion' AND platform. Crossref: linkage principle and disclosure; signalling schemes for ad-auction revenue; security bids; contingent payments; security-bid information disclosure. Web search: bucket-brigade disclosure; FCC anonymous bidding. Forward citations: Economy of Minds (S2, 10 citers), Lin et al. (S2, 25 citers), MPT and Banchio-Skrzypacz (failed, 429).",
+        "Final search (arXiv API, date-sorted): revenue share AND auction AND agents; bid shading AND information AND disclosure; information design AND first-price; self-orchestration AND agents; security-bid OR equity bids OR royalty auction; classifier system AND bucket brigade; anonymous bidding OR (collusion AND bid disclosure); LLM AND bidders AND information AND auction; algorithmic collusion AND language models; market-based post-training OR (agent swarm AND bidding); plus broader rewrites: revenue sharing AND auction; bid shading AND feedback; information design AND auction; collusion AND information disclosure; language model AND auction AND disclosure; credit assignment AND auction. Crossref: bid information disclosure tacit collusion auctions; equity/royalty security-bid information disclosure. DataCite: multi-agent auction credit assignment. OpenAlex: disclosure in first-price auctions with learning bidders (429 twice). Web search: Zhu and Song ad-disclosure paper. InsightPro semantic x2. Forward-citation retries: MPT (429), Gemp et al. (0 citers)."
+      ],
+      "closest_work": [
+        {
+          "title": "Decentralized LLM Workflows via Sequential Auctions (Gemp et al.)",
+          "where": "outside the library",
+          "url": "https://arxiv.org/abs/2610.22201",
+          "why_closest": "Same bucket-brigade first-price market idea with LLM agents; documents shading and monopsony collapse of backward value flow, which is the failure our disclosure rule is meant to prevent."
+        },
+        {
+          "title": "Who Should Know What? Empirical Information Design for Multi-Agent LLM Economies (Erdogan et al.)",
+          "where": "outside the library",
+          "url": "https://arxiv.org/abs/2611.07667",
+          "why_closest": "Same design variable (what each LLM agent observes, with the rules held fixed) in LLM markets, at inference time."
+        },
+        {
+          "title": "Economy of Minds",
+          "paper_id": "202368",
+          "where": "inside the library",
+          "url": "https://arxiv.org/abs/2606.02859",
+          "why_closest": "Closest library paper: auction-coordinated LLM agents with backward payments; bids approach value through entry."
+        },
+        {
+          "title": "Information Design in Multi-Agent Reinforcement Learning",
+          "paper_id": "195042",
+          "where": "inside the library",
+          "url": "https://arxiv.org/abs/2305.06807",
+          "why_closest": "Closest library paper on information design for learning receivers."
+        }
+      ],
+      "already_done_test": "Done already: (a) disclosure policies change LLM-agent market outcomes (Erdogan et al. 2611.07667; InfoBid 2503.22726); (b) first-price bucket-brigade LLM markets shade, and monopsony breaks backward value flow (Gemp et al. 2610.22201); (c) equity bids without a fixed cost do not reveal value (DeMarzo-Kremer-Skrzypacz 2005); (d) withholding rival information limits tacit collusion (FCC anonymous bidding, Bajari-Yeo); minimum-bid-to-win feedback makes Q-learners more competitive (Banchio-Skrzypacz); (e) platform disclosure of recommendations helps bid-adhering advertisers (Zhu-Song 2410.05535). Not found in any source we could reach: disclosure as a design variable inside market-based post-training of LLM agents; the link from disclosure to the bid's role as backward training credit (credit horizon); the importance-insurance account with its predicted handoff/contested sign flip and lambda crossover; an own-value certificate plus leakage-budget audit plus bid/act phase-separation rule. Verdict: not already done as a whole; several components are known individually.",
+      "remaining_contribution": "(1) Diagnosis: in dual-role (allocation + credit) markets, rival-predictive information converts importance reports into competition reports at handoffs and shortens the credit horizon, while own-value information sharpens importance reports. This yields distinguishing predictions: a sign flip between handoff and contested turns (H2) and a lambda crossover (H3). (2) Mechanism: LBD, a disclosure rule the 'rules plus ledger only' platform can implement without changing settlement, with phase separation and an auditable leakage budget. (3) Measurement toolkit for MPT/EoM-style systems: leakage, residual leakage, bid informativeness, credit horizon, conformity index, misalignment rate. (4) An empirical test inside MPT training, covering both of the user's examples of good and bad disclosure (bid history, fulfillment rates, advertising, bottleneck hints).",
+      "unresolved_risks": [
+        "Duplication risk: Gemp et al. (Oct 2026) and Erdogan et al. (Nov 2026, includes the MPT first author) are one step away; a follow-up that varies disclosure in MPT could appear soon. Forward citations of MPT could not be retrieved (OpenAlex and Semantic Scholar 429), so very recent follow-ups may have been missed.",
+        "LLM bidders may not exploit rival information like rational shaders; they may follow hints (bid-adherence), which could make D2 helpful.",
+        "Residual leakage: a shared base model and informative observations may already reveal rivals' bids (compare 2607.26385), leaving little platform leverage.",
+        "For low lambda, withholding information can foster tacit collusion (Banchio-Skrzypacz), so LBD is not universally better; the crossover may sit at an inconvenient lambda.",
+        "The lambda-mixed objective is our construct; MPT's paper trains bids with lambda = 1.",
+        "OpenAlex search was unavailable for the whole run; the economics and marketing literature was covered through Crossref, DataCite and web search only, with some abstracts unavailable (SSRN 403)."
+      ],
+      "final_search": [
+        {"query": "abs:\"revenue share\" AND abs:auction AND abs:agents", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "0 hits; rewritten as fs1b", "judgment": "no overlap found; uninformative (query too narrow)"},
+        {"query": "abs:\"revenue sharing\" AND abs:auction", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "1708.04881 Polyhedral Clinching Auctions for Two-sided Markets", "judgment": "unrelated (budget-constrained two-sided auctions)"},
+        {"query": "abs:\"bid shading\" AND abs:information AND abs:disclosure", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "0 hits; rewritten as fs2b", "judgment": "uninformative"},
+        {"query": "abs:\"bid shading\" AND abs:feedback", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "2009.09259 Bid Shading by Win-Rate Estimation and Surplus Maximization (abstract read)", "judgment": "bidder-side shading without min-bid-to-win feedback; supports the claim that less feedback still allows shading via win-rate models; no overlap with platform disclosure for credit"},
+        {"query": "abs:\"information design\" AND abs:\"first-price\"", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "0 hits; rewritten as fs3b", "judgment": "uninformative"},
+        {"query": "abs:\"information design\" AND abs:auction", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "2611.07667 (Nov 2026), 2605.31072 Comparing Market Mechanism Efficiencies (lit vs dark pools), 2601.17267 Information Design and Mechanism Design: An Integrated Framework, 2503.22726 InfoBid, 2306.06554 and 2105.09375 calibrated click-through auctions, 2010.08990 Information Design in Optimal Auctions (abstracts read)", "judgment": "closest is 2611.07667 (already in previous work); finance neighbour 2605.31072 (2026-05-29) proves opaque order books (dark pools) beat transparent ones in welfare because visibility creates wasteful strategic timing games, an other-discipline analogue of our 'hide rival-predictive information' claim; none addresses credit or training"},
+        {"query": "abs:\"self-orchestration\" AND abs:agents", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "2610.22322 MPT, 2606.02859 EoM, 2612.01473, 2605.06898, 2605.03312, 2604.27891, 2505.18946", "judgment": "only MPT and EoM are market-based; no disclosure follow-up of MPT found"},
+        {"query": "abs:\"security-bid\" OR abs:\"equity bids\" OR abs:\"royalty auction\"", "source": "arXiv API (neighbouring field: finance/auction theory)", "sort": "submittedDate desc", "candidates": "2611.38103 Strictly Speaking: Log-Supermodularity, Single Crossing, and Transversality (2026-11-27, abstract read; gives a counterexample to Lemma 5 of DeMarzo-Kremer-Skrzypacz but shows their revenue ranking still holds); 1510.00295 SMRA", "judgment": "no equity-bid work on learning agents or disclosure; 2611.38103 shows security-bid theory is still being refined, and our Propositions A/B do not rely on DKS Lemma 5; not overlap"},
+        {"query": "security-bid auctions equity royalty information disclosure bidders", "source": "Crossref (neighbouring field)", "sort": "relevance", "candidates": "Auctions with Signaling Bidders: Optimal Design and Information Disclosure (SSRN 2022/2025, title only); Competing sellers in security-bid auctions under risk-averse bidders (Econ Theory 2026)", "judgment": "economics on disclosure and security bids with rational bidders; no learning agents or credit chains; abstracts not obtained (recorded)"},
+        {"query": "abs:\"classifier system\" AND abs:\"bucket brigade\"", "source": "arXiv API (other discipline: evolutionary ML / learning classifier systems)", "sort": "submittedDate desc", "candidates": "1604.07704 Tournament selection in ZCS", "judgment": "classic bucket-brigade credit; no disclosure design"},
+        {"query": "abs:\"anonymous bidding\" OR (abs:collusion AND abs:\"bid disclosure\")", "source": "arXiv API (market design)", "sort": "submittedDate desc", "candidates": "0 hits; rewritten as fs7b and Crossref fs14", "judgment": "uninformative on arXiv"},
+        {"query": "abs:collusion AND abs:\"information disclosure\"", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "1302.6556 (privacy, unrelated)", "judgment": "no overlap"},
+        {"query": "bid information disclosure tacit collusion auctions", "source": "Crossref (market design / IO)", "sort": "relevance", "candidates": "Bajari-Yeo FCC (NBER w14441; IEP 2009); Zhu-Song SSRN 4971929 = arXiv 2410.05535 (abstract read); electricity-auction collusion; JITE tacit-collusion papers", "judgment": "Zhu-Song added to previous work as the marketing counter-prediction for bottleneck hints; others are human-bidder IO"},
+        {"query": "abs:\"LLM\" AND abs:bidders AND abs:information AND abs:auction", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "0 hits; rewritten as fs8b", "judgment": "uninformative"},
+        {"query": "abs:\"language model\" AND abs:auction AND abs:disclosure", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "2608.24662, 2601.19435 ad insertion in LLM responses, 2503.22726 InfoBid", "judgment": "only InfoBid is related (already covered)"},
+        {"query": "abs:\"algorithmic collusion\" AND abs:\"language models\"", "source": "arXiv API (IO / antitrust)", "sort": "submittedDate desc", "candidates": "2609.18346 CoT monitoring cannot detect collusion in LLM pricing; 2607.26385 correlated residual bids across same-model deployments; 2601.03061 vertical tacit collusion (abstracts read)", "judgment": "2607.26385 added as a risk source (residual leakage); no disclosure-for-credit work"},
+        {"query": "abs:\"market-based post-training\" OR (abs:\"agent swarm\" AND abs:bidding)", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "2610.22322 only", "judgment": "no MPT follow-up indexed by Dec 18, 2026 under these terms"},
+        {"query": "abs:\"credit assignment\" AND abs:auction", "source": "arXiv API", "sort": "submittedDate desc", "candidates": "2610.20293 CASI, 2606.02859 EoM, 1809.03152", "judgment": "no overlap beyond EoM"},
+        {"query": "multi-agent auction credit assignment", "source": "DataCite", "sort": "relevance", "candidates": "1809.03152 MARL for impression allocation", "judgment": "no overlap"},
+        {"query": "information disclosure first-price auction learning bidders", "source": "OpenAlex", "sort": "date", "candidates": "FAILED: HTTP 429 at 05:03:54Z and 05:16:36Z (3 attempts each)", "judgment": "not checked; substituted by Crossref and arXiv; recorded as a gap"},
+        {"query": "platform discloses own certified value but withholds competitors' bids ... chain of agents (semantic); information leakage about rivals' bids enables shading (semantic, learning-auctions-pricing)", "source": "InsightPro", "sort": "semantic score", "candidates": "learning-auctions-pricing-I0338 (credibility-mixed feedback), P0272, P0165 (bidding-strategy recommendation), P0136, P0328, P0217, P0048", "judgment": "no library entry combines disclosure design with credit-bearing bids; P0165 (platform recommendations) is a neighbour of the D2 arm"},
+        {"query": "forward citations of 2610.22322 and 2610.22201", "source": "OpenAlex then Semantic Scholar", "sort": "newest first", "candidates": "MPT: FAILED (OpenAlex 429, Semantic Scholar 429 at 05:19Z); Gemp et al.: 0 citers on Semantic Scholar", "judgment": "MPT follow-ups not checked; recorded as a gap"}
+      ],
+      "closest_outside_library": [
+        {
+          "title": "Decentralized LLM Workflows via Sequential Auctions",
+          "url": "https://arxiv.org/abs/2610.22201",
+          "date": "2026-10-15",
+          "overlap": "First-price bucket-brigade LLM markets; shading; monopsony collapse of backward value flow; protocol comparison (1st/2nd/CCV).",
+          "difference": "Frozen LLMs with MLP bidders, absolute prices, no disclosure arms, no LLM post-training with market credit, remedy is more competitors; our remedy is information design that keeps rival uncertainty while sharpening own-value estimates."
+        },
+        {
+          "title": "Who Should Know What? Empirical Information Design for Multi-Agent LLM Economies",
+          "url": "https://arxiv.org/abs/2611.07667",
+          "date": "2026-11-05",
+          "overlap": "Disclosure policy as the design variable with rules fixed; value discovery vs value capture.",
+          "difference": "Inference-time trade/bargaining/double auctions; no credit chain or training; no structural disclosure criterion or leakage audit."
+        },
+        {
+          "title": "Design Information Disclosure under Bidder Heterogeneity in Online Advertising Auctions: Implications of Bid-Adherence Behavior",
+          "url": "https://arxiv.org/abs/2410.05535",
+          "date": "2024-10-07",
+          "overlap": "Marketing-side platform disclosure (bid recommendations); heterogeneous bidder responses; moderate disclosure helps.",
+          "difference": "Human advertisers in GSP; no credit role or training loop; motivates our D2 arm as a genuine competitor."
+        },
+        {
+          "title": "Artificial Intelligence and Auction Design",
+          "url": "https://arxiv.org/abs/2202.05947",
+          "date": "2022-02-12",
+          "overlap": "Feedback disclosure changes learned first-price bidding (collusion vs competition).",
+          "difference": "Always-contested symmetric bidders, no credit role; we predict a sign flip at handoffs and a lambda crossover."
+        }
+      ],
+      "library_web_crosscheck": [
+        {
+          "id": "learning-auctions-pricing-P0127 (core problem)",
+          "library_says": "24 papers (first seen 2020): repeated-auction bidders struggle to learn from limited feedback because bids determine winning, payment and feedback visibility; censoring and drift.",
+          "web_shows": "Still active in 2026: arXiv 2605.22438 'Do Not Trust The Auctioneer: Learning to Bid in Feedback-Manipulated Auctions' (2026-05-21); 2603.07207 one-sided feedback with budgets (2026-03-07); 2605.09448 (2026-05-10). None concern credit-bearing bids or platform disclosure inside training.",
+          "agree": "yes",
+          "what_changed": "No change to the problem statement; the web adds the feedback-manipulation angle (the auctioneer as an untrusted information source), which supports keeping the ledger's certificates auditable."
+        },
+        {
+          "id": "stackelberg-commitment-design-P0077 (designer-side problem)",
+          "library_says": "10 papers: learning near-optimal disclosure is hard when receivers' types and responses are unknown and feedback is limited.",
+          "web_shows": "Erdogan et al. 2611.07667 (2026-11-05) find that disclosure effects in LLM economies are model-dependent; AMMA 2612.28492 (2026-12-16) searches over disclosure rules empirically. Both confirm unknown receiver response for LLMs.",
+          "agree": "yes",
+          "what_changed": "Motivated a structured, audited signal family plus a leakage probe instead of a learned signaller."
+        },
+        {
+          "id": "learning-auctions-pricing-I0131 (borrowed, inverted); paper 182587",
+          "library_says": "17 papers: feedback or hints about the competing bid let bidders estimate competition and shade optimally; interval hints beat point hints (182587).",
+          "web_shows": "Abstract of 2211.06358 (Nov 2022) confirms. Gemp et al. 2610.22201 (2026-10-15) show learned shading in LLM bucket-brigade markets with binary feedback; 2009.09259 shows shading via win-rate models even without min-bid-to-win feedback.",
+          "agree": "yes",
+          "what_changed": "Added the caveat that withholding rival bids does not remove shading entirely (win-rate learning remains); hence the 'leakage budget' framing rather than 'zero information'."
+        },
+        {
+          "id": "learning-auctions-pricing-I0343 (borrowed); papers 183783, 376946",
+          "library_says": "2 papers: platforms that do not set prices change learned sellers' undercutting or collusion through displays; depends on feedback and commitment.",
+          "web_shows": "Abstract of 2202.07106 confirms (Stackelberg POMDP vs Q-learning sellers). Banchio-Skrzypacz 2202.05947 (2022) show that feedback design flips Q-learners between collusion and competition; 2606.05363 Oblivious Learning (2026-06-03): oblivious sellers do not robustly collude.",
+          "agree": "partly",
+          "what_changed": "The web adds that withholding information can foster collusion, so LBD's advantage is predicted only above a lambda crossover (H3) rather than unconditionally."
+        },
+        {
+          "id": "stackelberg-commitment-design-I0099 and I0136 (borrowed); paper 408474",
+          "library_says": "Private vs public signals change what is achievable; under pure common values disclosure does not raise second-price revenue, while asymmetric signals can raise revenue under mixed values (408474, AAAI 2019).",
+          "web_shows": "Crossref: Emek et al. 'Signaling schemes for revenue maximization' (EC 2012); 'Balancing Revenue and Privacy with Signaling Schemes in Online Ad Auctions' (ACM, 2025-03, title only); textbook chapter on the linkage principle (2010, title only). InfoBid 2503.22726 (2025) reproduces the efficiency-revenue trade-off with LLM bidders.",
+          "agree": "yes",
+          "what_changed": "Certificates are private and agent-specific; the only public signal is identity-free common value, whose effect is left as an empirical question."
+        },
+        {
+          "id": "multi-agent-coordination-I0116 (borrowed); papers 204405, 103095",
+          "library_says": "3 papers: groups over-weight shared evidence; calibrated probabilities help more than actions, only if calibrated.",
+          "web_shows": "2610.30769 'LLM Multi-Agent Systems Are Vulnerable to Herding and Runaway Cascades' (2026-10-22); 2611.36764 minority-game herding (2026-11-27); ReValue 2612.26870 (2026-12-16) betting against the majority reduces conformity; AMMA reports diversity collapse under public history.",
+          "agree": "yes",
+          "what_changed": "Strengthened the herding channel: added the conformity index and contested-turn rate as primary metrics; public statistics moved to the act phase."
+        },
+        {
+          "id": "stackelberg-commitment-design-I0190 (considered); paper 83991",
+          "library_says": "1 paper: platforms can selectively disclose noisy popularity predictions to change users' sharing decisions without censoring.",
+          "web_shows": "No 2026 follow-up specific to agent markets found; herding work above is the closest web analogue.",
+          "agree": "n/a (single-paper insight)",
+          "what_changed": "Used only as support for 'shape what is seen, not what is allowed'; not a load-bearing component."
+        },
+        {
+          "id": "paper 202368 Economy of Minds (key neighbour)",
+          "library_says": "Agents compete in auctions for the right to act and pay predecessors; prompt evolution; bids approach state value.",
+          "web_shows": "HTML App. A and C.1 (Thm 1: V* - eps <= beta_inf <= V*) rely on entry at incumbent bid + eps; C.5 discusses cartels. Semantic Scholar forward citations (10): Gemp et al., MPT, Trivedi et al. 2610.20587 (PoA of first-price auctions in agentic markets, 2026-10-14), AgentLance 2608.23867, ReValue 2612.26870; none vary disclosure.",
+          "agree": "yes",
+          "what_changed": "Identified entry competition as the mechanism that MPT lacks; LBD substitutes competitive uncertainty."
+        },
+        {
+          "id": "paper 195042 Lin et al. (key neighbour)",
+          "library_says": "Learned signalling in MARL with obedience constraints; signals alter receivers' trajectories.",
+          "web_shows": "Semantic Scholar forward citations (25), e.g. 2607.13576 structured RL for Bayesian persuasion (2026-07-15), 2605.11294 information and contract design under misaligned incentives (2026-05-11); none on auctions or LLM market training.",
+          "agree": "yes",
+          "what_changed": "Candidate C3 (learned signaller) rejected as too close; kept only as an optional counterfactual-disclosure branch."
+        },
+        {
+          "id": "MPT 2610.22322 and Gemp et al. 2610.22201 (key neighbours, not in library)",
+          "library_says": "Not in InsightPro (paper lookups returned 404).",
+          "web_shows": "MPT full text and code read: bid prompts contain no market information; rent charged only to the winner; random-credit ablation. Gemp et al. read in sections. Forward citations: MPT failed (429); Gemp et al. 0 citers (Semantic Scholar, 2026-12-18).",
+          "agree": "n/a",
+          "what_changed": "These two papers define the gap; the inability to retrieve MPT's citers is recorded as a residual duplication risk."
+        }
+      ]
+    },
+    "experiment": "Stage 0 (CPU, cheap): a stylised handoff-chain simulator (K stages, 3 specialists with role-dependent success, terminal or dense reward, competence that improves with credit-weighted practice) with bandit/mirror-descent bidders on MPT's 5-level grid and the lambda-mixed objective; arms D0, D1, D2, LBD; checks H1-H3 and H8 before any GPU spending. Stage 1: MPT deep research with the released code (3 x gemma-4-E2B, OpenResearcher, binary terminal reward). Arms: D0 (MPT, no market info), D1 (public last-K bids and winners), D2 (public ledger bottleneck hint), D5 (pre-bid announcements), LBD; lambda in {1, 0.5, 0.2}; at least 2 seeds (budget undecided). Priority if compute is tight: (D0, D1, LBD) x lambda in {1, 0.5}. Stage 2: embodied crafting (high handoff share, milestone rewards) for the cross-task prediction, plus inference-time population scaling (3 to 6/12 copies) and dropout (H6); D3 (public fulfillment rates) and D4 (relative certificate) as secondary arms. Metrics: final return; credit horizon H = E[sum_k prod b]; handoff bid (mean winning bid when runner-up bids 0); bid informativeness (Spearman of winning bid with branch-estimated Delta); allocation accuracy on branch pairs; contested-turn rate; conformity index (partial R^2 of bid on disclosed statistic); misalignment rate; leakage Lambda and residual leakage. Predictions: H1 rival-predictive arms lower handoff bids and H for lambda < 1, hurting deep research more than crafting; H2 D1 raises bids on contested turns (Banchio-Skrzypacz direction), so the net sign follows the task's handoff share; H3 LBD's advantage grows with lambda and vanishes or reverses near lambda = 0 (crossover); H4 the learned-vs-random credit gap shrinks under D1/D5 and survives under LBD; H5 D1/D3 raise conformity; H6 LBD allocation accuracy >= D0, especially after population changes; H7 announce-then-bid-the-floor under D5; H8 value-blind bids as rent goes to 0 at lambda = 0. Undecided: kappa features, certificate tiers and window, probe architecture, epsilon, H window, seed counts, Stage 2 affordability. No experiment has been run.",
+    "failure_conditions": [
+      "For lambda in (0,1), disclosing rival bids (D1) does not lower winning bids at handoff turns relative to D0, or lowers them without shortening the credit horizon or hurting returns.",
+      "Bid informativeness and the learned-vs-random credit gap are unchanged across disclosure arms, i.e. bids are not the carrier of credit information that disclosure acts on.",
+      "Rivals' bids are almost fully predictable from the bidder's own observation (residual leakage close to total, e.g. because all agents share a base model), so disclosure cannot change competitive uncertainty.",
+      "LBD's own-value certificates leak as much rival information as D2 or D4 under the probe.",
+      "LBD is worse than D0 in allocation accuracy or final return at lambda = 1.",
+      "No lambda crossover: LBD dominates, or is dominated, at every lambda, contradicting the insurance account.",
+      "D2 (bottleneck hint) beats LBD on both allocation accuracy and credit horizon, i.e. bid-adhering LLM bidders make public hints strictly better.",
+      "Herding effects dominate and do not depend on lambda, so a simpler 'hide public statistics' rule explains everything and the equity-bid theory adds nothing."
+    ],
+    "scientific_potential": "If the core holds, the field gets a principled answer to 'what should a market-based multi-agent training platform show its bidders?', an explanation of when transparency helps or hurts (handoff share, motive weight), and a cheap deployable rule with audit metrics for MPT/EoM/Gemp-style systems. It also transfers marketing and market-design results (ad-auction disclosure, equity bids, anonymous bidding) into multi-agent LLM training. Strongest grounds: MPT's own random-credit ablation shows that bid magnitudes matter; Gemp et al. observe monopsony collapse; the best-response arithmetic is simple and checked on MPT's grid; herding under public information is documented for LLM populations. Weakest links: the theory is elementary and partly known (equity bids); LLM bidders may not shade strategically (or may follow hints); residual leakage may be high with a shared base model; the lambda objective is our construct; MPT-scale arms are costly. Honest verdict: a substantive and independent contribution if (i) handoff bids respond to rival disclosure at intermediate lambda and (ii) residual leakage leaves platform leverage. Otherwise it is a smaller but still informative negative result about LLM bidders' strategic use of information. Duplication risk from the Gemp and Erdogan groups is real and time-sensitive."
+  }
+]

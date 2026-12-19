@@ -1,0 +1,274 @@
+[
+  {
+    "title": "Pay for Lift, Not for Last Touch: Blind-Audited Referral Commissions for Market-Based Post-Training of Mixed-Motive Agent Swarms (LiftRef)",
+    "problem": "Core InsightPro problem: learning-auctions-pricing-P0048 (22 supporting papers, returned by domain/semantic/entry calls in this run): 'Social network auctions struggle to reconcile sufficient diffusion, truthful reporting, resistance to false identities, privacy, and seller non-deficit because diffusers control participation opportunities, while diffusion rewards and fabricated nodes change payments and payoffs.' Transferred structure: in market-based post-training (MPT, arXiv 2610.22322) an agent can only bid 'me at share b' or pass ('not me'); adding a referral channel ('who should act') gives the referrer control over a participation opportunity (the turn), a referral reward changes payoffs, and colluding or cloned agents (MPT scales by copying agents) can fabricate referral flows. Importance: in the user's semi-decentralized, mixed-motive setting (public channel, ledger-only platform, private information, local incentives) referral is the route by which private information about who should act enters allocation; but MPT trains bids on TEAM return (a cooperative assumption), and if agents instead learn from their own ledgers, winner-take-all credit is biased (proved in arXiv 2604.22785) and any referral reward becomes an optimization target (affiliate-style 'cookie stuffing', reciprocal rings, Sybil splitting, baseline sandbagging). Obstacle: a referral reward must compensate the referrer for what it knows without paying for referrals that would not change the outcome; exact counterfactual welfare (the condition under which marginal-effect payments work, per the library's own entry for CSM 《40759》) is unavailable in general. Secondary problems acted on: selective-prediction-defer-P0016 (29 papers; deferral with unobservable competence, allocation-learning coupling, selection bias) and learning-auctions-pricing-P0127 (24 papers; bids control feedback visibility) - in MPT only contested turns (runner-up bid > 0) produce bid feedback, so an agent that learned to pass is never evaluated there (pass lock-in); also coop-marl-P0025 (attribution under information asymmetry). Web check: static diffusion auctions keep progressing (PDM arXiv 2605.17221, May 2026; GPR, GEB 2024; STM/SCM arXiv 2211.01984 with impossibility of efficient Sybil-proofness) but no work found on referral incentives among learning agents in sequential credit-assigning markets, nor any MPT follow-up (arXiv newest-first searches up to 2026-12-18). P0048 is therefore still unsolved in the form needed; we restrict our claims to expected-payment properties under blind audits, not dominant-strategy collusion-proofness.",
+    "mechanism": "(1) Sealed referral channel on top of MPT (bid levels {0,.2,.4,.6,.8}, revenue-share v_t=r_t+b_{t+1}v_{t+1}, actor credit (1-b_t)v_t, rent 0.05 in code). Each bid response is y=(b,tau,m): tau=self is an ordinary bid; tau=j with b=0 is a NOMINATION (used only when all pass: the floor reopen goes to the most-nominated agent instead of a random one); tau=j with b>0 is a SPONSORSHIP that competes in the auction; if it wins, j acts, the turn clears at the second-highest bid among the others (blocks 'sponsor-and-skim' of the pass-back), and the sponsor pays the rent; m is unpaid public cheap talk. Targets are sealed to the platform until settlement. (2) Settlement by Clarke-pivot lift: Delta_t = E[G^H | auction with the referral] - E[G^H | referrer's response replaced by pass], G^H = team env return over MPT's branch horizon; the baseline contains no off-path action of the referrer itself. Audits: hidden coin Z~Bern(q); on audited turns the platform restores the snapshot and runs honored vs held-out branches with MPT's CounterfactualBranchDriver (common random numbers), observing Y_t; a second hidden coin decides which branch continues as the real episode (randomized mainline assignment), so held-out actors' behaviour is on-path half the time. Doubly-robust estimate Delta~ = f(x) + (Z/q)(Y - f(x)) with a lift predictor f trained only on audited Y (estimator of arXiv 2604.22785 Thm 2 / sentinel-audit IPW of arXiv 2603.27049; PIE-style prediction as in arXiv 2607.09608). Commission C_t = kappa*Delta~ - c: positive part paid by the referee up to alpha*(its turn credit), remainder from a platform pool; negative part charged to the referrer (bond-capped) and burned; one payee per turn. Last-touch baseline: kappa*(1-b_t)v_t whenever a referred agent acts. (3) Ledger-only learning: actions as MPT (REINFORCE, per-agent baseline, referee credit net of commission); bid and referral heads by MPT's Bradley-Terry loss but with pairs ordered by the agent's OWN ledger difference between branches (profit, commissions, rent, private act bonus psi), with MPT's team-return ordering as a reference arm; referral-induced exploration pairs for a referee that had passed when an audit shows Y>0 (nonzero-bid resample preferred over its pass). Audits reuse MPT's bid-iteration counterfactual budget, with q set by the square-root rule of 2604.22785 App. B. (4) Propositions to prove/test: P1 E[C|info]=kappa*E[Delta|info]-c for any predictor if Z is independent and hidden, so organic or uninformative referrals earn <= -c while last-touch pays any referral of a high earner; P2 coalition commission sums to kappa*sum E[Delta] minus fees, so rings without real lift lose and Sybil splitting cannot multiply a turn's commission; P3 pivot baseline removes referrer self-sandbagging, and blinding + randomized mainline makes held-out-actor sandbagging costly (measured, not assumed); P4 referral precision/rate shows a threshold in kappa/psi. Not claimed: fixing default-winner over-participation under ledger-only training. Insights used and how: learning-auctions-pricing-I0186 (domain learning-auctions-pricing; member m40759 = 《40759》 Customer Sharing Mechanism pays intermediaries by counterfactual marginal effect 'when counterfactual welfare can be computed') -> MPT's restore-and-branch makes the counterfactual computable on sampled turns; learning-auctions-pricing-I0057 (《417226》 Lift-Based Bidding: pay for incremental, not total, post-exposure action probability) -> 'lift, not last touch'; stackelberg-commitment-design-I0072 (domain stackelberg-commitment-design; spot checks anchor truthful payments; peer prediction fails under cheap coordination) -> environment-ground-truth audits, no peer-agreement pay, because the public channel is cheap coordination; coop-marl-I0142 (domain coop-marl; counterfactual/difference rewards) -> the commission is a difference reward for the referral decision; multi-agent-coordination 《202368》 Economy of Minds (cartels with non-negative drift survive, App. C.5) -> burned penalties and cartel metrics; learning-auctions-pricing-I0414 (《205969》 pay marginal value relative to runner-up) -> lift measured against the re-cleared market; learning-auctions-pricing-I0242 (representative-bidding coalitions) -> identified risk of sponsorship as bid rigging, answered by second-price clearing and a clearing-price/upstream-credit metric.",
+    "previous_work": [
+      {
+        "title": "Learning Self-Orchestration in Decentralized Agent Swarms (MPT)",
+        "url": "https://arxiv.org/abs/2610.22322",
+        "read_depth": "Full text read from local copy (/scratch/arxiv_2610.22322/paper.txt) plus official code (auction.py, engine.py, chain_base.py, counterfactual_driver.py); HTML range chars 13672-15472 also obtained via web_search.py fetch",
+        "source_location": "Sections 2.1-2.3 (auction, Eq.1 revenue share, Eq.3 BT), Algorithm 1, App. B, App. D limitations; repo: rent=0.05, all-pass floor reopen 0.2, contested = runner-up nonzero, branches 4 extra turns, 6 resamples",
+        "overlap": "Base mechanism: sealed bids, highest bidder acts, bid = pass-back share, bucket-brigade credit, restore-and-branch BT bid learning that we reuse for audits.",
+        "difference": "No referral channel; bids trained on team return (cooperative); counterfactual only flips to a nonzero runner-up so passers are never evaluated; no mixed-motive, collusion or Sybil analysis; not in InsightPro."
+      },
+      {
+        "title": "Marginal-Contribution Policy Gradients under Filtered Feedback for Multi-Agent LLMs",
+        "url": "https://arxiv.org/abs/2604.22785",
+        "read_depth": "Abstract + introduction (HTML chars 0-6000) and Appendix B 'Optimal Allocation of Counterfactual Evaluations' (chars 57300-60800) via web_search.py fetch; rest not read",
+        "source_location": "Abstract; Sec. 1 Introduction; Appendix B Theorem 2 (DR-corrected estimator, square-root allocation)",
+        "overlap": "Proves winner-take-all credit is biased; contribution signals; learned contributions corrected by randomly sampled exact counterfactual evaluations with IPW (our estimator) and optimal audit allocation.",
+        "difference": "Cooperative variance-reduction setting (router or collaborative pipeline), no payments between self-interested agents, no referral channel, no blinding/mainline randomization, no collusion/sandbagging/Sybil analysis, no bucket-brigade sequential market, no lock-in."
+      },
+      {
+        "title": "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions",
+        "url": "https://arxiv.org/abs/2606.02859",
+        "paper_id": 202368,
+        "read_depth": "Abstract (HTML chars 0-4200) and Appendix C.5 'Malicious agents and collusion' (chars 64799-68299) via web_search.py fetch; keyword scan of the downloaded HTML; InsightPro card",
+        "source_location": "Abstract; Appendix C.5; InsightPro paper record 202368",
+        "overlap": "Auctions for the right to act, successor pays predecessor (bucket brigade), wealth/bankruptcy; explicitly notes cartels with non-negative aggregate drift may persist.",
+        "difference": "Frozen LLM weights, fixed bids, prompt evolution; no referral, no counterfactual settlement, no audit; collusion left as an analysis remark."
+      },
+      {
+        "title": "Decentralized LLM Workflows via Sequential Auctions",
+        "url": "https://arxiv.org/abs/2610.22201",
+        "read_depth": "Abstract + start of introduction (HTML chars 0-4500) and conclusion/limitations (chars 42800-44400) via web_search.py fetch; keyword scan of downloaded HTML",
+        "source_location": "Abstract; Sec. 1; conclusion paragraph on limitations and future work",
+        "overlap": "Self-interested agents buy and resell state in a bucket-brigade market; compares 1st/2nd-price and credit-conserving Vickrey auctions; imperfect competition.",
+        "difference": "LLMs frozen, only bidding networks trained; collusion robustness and fine-tuning LLMs on profit listed as future work; no referral channel or audited commissions."
+      },
+      {
+        "title": "Customer Sharing in Economic Networks with Costs",
+        "url": "https://arxiv.org/abs/1807.06822",
+        "paper_id": 40759,
+        "read_depth": "Abstract via web_search.py fetch (abs page chars 8-2008) + InsightPro card (works/fails conditions); full PDF not readable (pdftotext missing)",
+        "source_location": "Abstract; InsightPro record 40759 (insight, works when / fails when)",
+        "overlap": "Pays intermediaries according to the counterfactual marginal effect of their information sharing on the winner and welfare: the pivot logic of our commission.",
+        "difference": "Static single sale with publicly known transaction costs and exact counterfactual welfare; agents are not learners; no sampled/audited counterfactuals, no sequential credit chain."
+      },
+      {
+        "title": "Mechanism Design in Social Networks (Information Diffusion Mechanism, IDM)",
+        "url": "https://arxiv.org/abs/1702.03627",
+        "paper_id": 408216,
+        "read_depth": "Abstract via web_search.py fetch (chars 0-2000) + InsightPro card",
+        "source_location": "Abstract; InsightPro record 408216",
+        "overlap": "Rewards information propagators (referrers) so that buyers both bid truthfully and diffuse; diffusion reward based on payment increments.",
+        "difference": "Static single-item auction; reward tied to allocation/payment pivotality, not outcome lift; no learning agents; we keep an IDM/GPR-style bids-only commission as a baseline."
+      },
+      {
+        "title": "Lift-Based Bidding in Ad Selection",
+        "url": "https://arxiv.org/abs/1507.04811",
+        "paper_id": 417226,
+        "read_depth": "InsightPro paper card and entry learning-auctions-pricing-I0057 member evidence; arXiv listing snippet; full text not read",
+        "source_location": "InsightPro record 417226 (thesis, insight, works/fails); entry learning-auctions-pricing-I0057",
+        "overlap": "Principle that resources should follow incremental (causal) action probability rather than total post-impression probability - our 'pay for lift, not last touch'.",
+        "difference": "Advertiser bidding with estimated lift, no strategic referrers, no counterfactual audits or multi-agent credit chain."
+      },
+      {
+        "title": "Beyond the Last Touch: Attribution in Online Advertising",
+        "url": "https://doi.org/10.1287/mksc.2018.1104",
+        "read_depth": "Abstract via Crossref API record (web_search.py fetch)",
+        "source_location": "Abstract (Marketing Science 2018)",
+        "overlap": "Last-touch attribution over-incentivizes exposures; Shapley attribution improves advertiser profit - the marketing failure mode we predict for last-touch referral commissions.",
+        "difference": "Equilibrium analysis of publishers/advertisers; no learning agents, no audit-based settlement, no agent swarm."
+      },
+      {
+        "title": "Overcoming the Incentive Collapse Paradox",
+        "url": "https://arxiv.org/abs/2603.27049",
+        "read_depth": "Abstract via web_search.py fetch (abs page chars 19-2019)",
+        "source_location": "Abstract",
+        "overlap": "Sentinel auditing at a controllable rate with inverse-probability correction keeps incentives at finite cost - the audit-plus-IPW payment idea.",
+        "difference": "Human effort in AI-assisted delegation; no referral, no multi-agent sequential market, no collusion among payees."
+      }
+    ],
+    "novelty_check": {
+      "search_queries": [
+        "Opening survey (before InsightPro): Crossref 'mechanism design referral incentive networks sybil-proof'; Crossref 'survey large language model based multi-agent systems reinforcement learning'; Crossref 'affiliate marketing attribution fraud incrementality commission'; Crossref 'cookie stuffing affiliate marketing risk information incentives'; Crossref 'Beyond the last touch attribution in online advertising'; DataCite 'referral marketing incentive mechanism' (noise); WebSearch W1 'arXiv 2026 LLM agents auction bidding ... credit assignment multi-agent post-training'; W2 'LLM multi-agent referral recommend another agent handoff commission reinforcement learning 2026'; W3 (surveys) 'survey mechanism design for LLM agents collusion incentive compatibility agent economies 2026'; W4 'diffusion auction referral mechanism social network collusion-proof sybil-proof 2025 2026'; HF arXiv index newest-first (04:46:51-04:47:16, before the first InsightPro call at 04:47:33) H0 'auction bidding LLM agents credit assignment', H1 'multi-agent LLM auction bidding', H2 'agents delegate to other agents handoff ...'. arXiv API and OpenAlex returned 429 throughout this phase.",
+        "Opening-survey make-up on arxiv.org search sorted by announcement date (run at 04:53-04:55Z, just after the first InsightPro calls at 04:47Z, because the arXiv API was rate-limited before): 'auction agents language model', 'referral mechanism incentive'.",
+        "InsightPro: domains (2 phrasings), names (5 keywords), domain learning-auctions-pricing, semantic within learning-auctions-pricing / multi-agent-coordination / coop-marl / cooperation-norms / stackelberg-commitment-design, global semantic (incentives to others; LLM auctions; learning to defer; incrementality), lexical 'referral', entries P0048, I0186, P0127, I0414, I0072, coop-marl-I0142, selective-prediction-defer-P0016, I0242, I0057, papers 40759 451696 43568 409001 457176 408216 202368 102543 417226 205969.",
+        "Cross-check (step 4, 04:55-05:01Z): arXiv newest-first (arxiv.org search) 'diffusion auction' (core problem P0048 check), 'counterfactual credit assignment multi-agent language model', 'referral agents reinforcement learning', 'action advising multi-agent reinforcement learning', 'intermediaries diffusion incentive counterfactual payment', 'spot checking peer prediction', 'diffusion mechanism intermediaries', 'difference rewards', '\"difference rewards\" multi-agent', '\"learning to defer\" multiple experts agents', '\"learning to defer\" language model', 'bidding censored feedback exploration losers'; WebSearch W5 (recommend teammate + counterfactual + anti-collusion), W6 (affiliate incrementality holdouts); Crossref 'mechanisms for multi-level marketing referral rewards sybil', 'time-critical social mobilization recursive incentive red balloon'; citing 1807.06822 (04:58Z, failed: OpenAlex 429, S2 429). Neighbour forward checks that substitute for the failed citing calls ran later, at 05:04-05:08Z (inside the final-search window): arXiv newest-first '\"economy of minds\"', '\"bucket brigade\" agents', 'self-orchestration agents', 'market-based post-training', '\"lift-based bidding\" OR \"incrementality bidding\"'; WebSearch W7 (agent-to-agent referral fee, 05:08Z).",
+        "Final search (step 6): arXiv API sorted by date 'abs:referral AND abs:\"multi-agent\"', 'abs:commission AND abs:agents AND abs:\"reinforcement learning\"', 'abs:counterfactual AND abs:auction AND abs:agents AND abs:credit', 'abs:\"self-interested\" AND abs:agents AND abs:auction AND abs:\"language model\"' (0 hits); arxiv.org newest-first 'referral commission', 'audit incentive agents counterfactual payment', 'referral incentives', '\"winner-take-all\" credit assignment agents', 'delegated bidding on behalf of another agent', 'affiliate agents incentive'; Crossref 'affiliate commission contract incremental sales attribution incentive design', 'pivotal payment referral mechanism collusion-proof Clarke'; WebSearch W8 (LIO / reward-giving / collusion / audit), W9 (IPW audit payments, undetectable audits); HF index 'agents refer tasks to other agents commission ...'; OpenAlex attempted twice (429, retry-after ~14 h); InsightPro final semantic searches (referral commission by audited counterfactual lift; paired restore branches; incrementality vs last-click)."
+      ],
+      "closest_work": "Inside InsightPro: learning-auctions-pricing-I0186 / P0048 with 《40759》 Customer Sharing Mechanism (pays intermediaries by counterfactual marginal effect) and 《408216》 IDM; learning-auctions-pricing-I0057 《417226》 lift-based bidding; stackelberg-commitment-design-I0072 spot checks; 《202368》 Economy of Minds. Outside: MPT arXiv 2610.22322 (base); Ben-Gal & Tong arXiv 2604.22785 (winner-take-all bias; contribution signals; audited DR estimator with square-root allocation) - closest on the mechanism component; Gemp et al. arXiv 2610.22201 (self-interested sequential auctions, collusion left open). The outside works are closer to the core contribution than the library ones: the library supplies the economic principle (pivot/lift payments for diffusers) in static settings; 2604.22785 supplies the estimator in a cooperative training setting; MPT supplies the market. None combines a referral channel, strategic settlement and learned agents.",
+      "already_done_test": "Compared research question, core operation, mechanism and conclusion. (a) Referral rewards in mechanism design (IDM, CSM, GPR, PDM, STM/SCM, DGM, MWC): same question of compensating diffusers while resisting fake identities/collusion, but static one-shot auctions with exact payments and dominant-strategy targets; not done for learning agents in sequential markets. (b) Marginal-contribution credit for LLM agents (2604.22785, CCPO 2603.21563): same estimator family, but cooperative training signals, not payments between self-interested agents, no referral, no collusion/sandbagging analysis. (c) Market-based LLM swarms (MPT, EoM, 2610.22201, SALE, Agora 2607.09600): same market, no referral channel; collusion explicitly left open by EoM (App. C.5) and 2610.22201 (conclusion). (d) Marketing incrementality (Berman 2018; Lewis & Wong; 2607.09608): same lift-over-last-touch principle for human affiliates/publishers, no learning agents. (e) Audit-IPW payments (2603.27049, Compensation Design 2607.14438): same statistical device in principal-agent settings. Verdict: the combination and the setting are not found; each component exists. Not established as done; not established as novel beyond what the (rate-limited) searches could cover.",
+      "remaining_contribution": "(1) A referral channel for learned market-based swarms (nomination at all-pass reopen; sponsorship with second-price clearing) that lets passers express who should act. (2) A strategic settlement rule - Clarke-pivot lift against 'referrer passes', blind paired audits with randomized mainline assignment, doubly-robust estimate, signed/burned/capped commission, one payee per turn - with propositions on spam, rings, Sybil splitting and two kinds of sandbagging. (3) Ledger-only (decentralized) Bradley-Terry learning of bids and referrals plus referral-induced exploration pairs that break MPT's pass lock-in. (4) An empirical test of whether RL-trained LLM agents rediscover attribution fraud under last-touch commissions and whether lift-audited commissions prevent it while improving task return in private-information variants.",
+      "unresolved_risks": [
+        "Short-horizon lift (MPT code: 4 extra turns) may be mostly zero or very noisy in sparse/terminal-reward tasks (deep research), making commissions uninformative.",
+        "Ledger-only training may not produce the predicted last-touch spam with LLM learners at MPT scale; if not, the anti-farming claim has no observable effect.",
+        "Held-out-actor sandbagging bound (P3) is argued, not proved; reciprocal sandbagging cartels may still pay if kappa is large.",
+        "Sponsorship could act as a bid-rigging device (representative bidding, learning-auctions-pricing-I0242) lowering clearing prices and upstream credit.",
+        "Leakage through the public channel (pre-announcing referrals) can break audit blinding.",
+        "Requires snapshot/restore environments (MPT limitation 2); live-holdout mode for irreversible settings is untested.",
+        "Component novelty is limited (estimator from 2604.22785/2603.27049; pivot payments classical); a closer unpublished or non-arXiv paper may exist because OpenAlex and Semantic Scholar were unavailable and no citation-forward search succeeded.",
+        "Default-winner over-participation under ledger-only learning (winner-take-all bias) is not addressed and may dominate the mixed-motive performance gap."
+      ],
+      "final_search": [
+        {
+          "group": "F1",
+          "source": "arXiv API (export.arxiv.org via web_search.py)",
+          "sort": "submitted date, newest first",
+          "query": "abs:referral AND abs:\"multi-agent\"",
+          "candidates": "2608.30938 medical referral MAS; 2602.23899 biopsy referral agents; 2506.20430 rare disease agents (abstracts read in listing)",
+          "judgment": "'Referral' here means clinical referral; no overlap."
+        },
+        {
+          "group": "F2",
+          "source": "arXiv API",
+          "sort": "date desc",
+          "query": "abs:commission AND abs:agents AND abs:\"reinforcement learning\"",
+          "candidates": "2510.13227 altruistic ride sharing P2P incentives; 2508.08325 algorithmic collusion of pricing and advertising",
+          "judgment": "No agent-to-agent referral commissions; 2508.08325 is background on learned collusion only."
+        },
+        {
+          "group": "F3",
+          "source": "arXiv API",
+          "sort": "date desc",
+          "query": "abs:counterfactual AND abs:auction AND abs:agents AND abs:credit",
+          "candidates": "2610.20293 CASI credit assignment via set intervention (agentic retrieval)",
+          "judgment": "Credit assignment for joint retrieval actions; no auction-based referral; no overlap."
+        },
+        {
+          "group": "F4",
+          "source": "arxiv.org search (web page fetched with reading tool)",
+          "sort": "announcement date, newest first",
+          "query": "'referral commission' (0), 'audit incentive agents counterfactual payment' (0), 'referral incentives' (15), '\"winner-take-all\" credit assignment agents' (1), 'delegated bidding on behalf of another agent' (1), 'affiliate agents incentive' (1)",
+          "candidates": "2208.09326 Optimal Referral Auction Design; 1404.0542 fair rewards in multi-level marketing; 1304.7432 Sybil-proof query incentive networks; 2604.22785 (winner-take-all); 2604.06688 Diagon labor-market testbed",
+          "judgment": "Referral-auction literature is static mechanism design; 2604.22785 is the closest component work (estimator), already analysed; nothing on audited referral commissions among learning agents."
+        },
+        {
+          "group": "F5 (neighbouring field: marketing/economics terms)",
+          "source": "Crossref",
+          "sort": "relevance",
+          "query": "'affiliate commission contract incremental sales attribution incentive design'; 'pivotal payment referral mechanism collusion-proof Clarke'",
+          "candidates": "Groupwise-pivotal referral auction (Jeong & Lee, GEB 2024; SSRN 2020/2022); collusion-proof transfer schemes (2000); prior-free collusion-proof dynamic mechanisms (SSRN 2025)",
+          "judgment": "GPR confirms collusion-proof/Sybil-proof referral rewards exist for static auctions with dominant-strategy guarantees; no sequential or learning-agent version; GEB abstract not available via Crossref (survey-level description only)."
+        },
+        {
+          "group": "F6 (neighbouring field: MARL / mixed-motive terms)",
+          "source": "WebSearch tool",
+          "sort": "engine relevance",
+          "query": "learning to incentivize other learning agents reward-giving exploitation collusion audit mixed-motive LLM agents counterfactual payment 2026",
+          "candidates": "LIO 2006.06051 (read abstract); PROVE 2611.34215 (read abstract); 2605.27593 voluntary collusion with secret tools",
+          "judgment": "Agents paying agents (LIO) and verified-evidence RL against collusion (PROVE) are adjacent; neither has referral or lift-audited commissions."
+        },
+        {
+          "group": "F7 (neighbouring field: econ/crowdsourcing terms for the estimator)",
+          "source": "WebSearch tool",
+          "sort": "engine relevance",
+          "query": "incentive-compatible payment based on randomized holdout or random audit estimate of marginal causal contribution, unbiased inverse-propensity payment, strategic agents cannot detect audit",
+          "candidates": "2603.27049 sentinel auditing (read abstract); 2607.14438 Compensation Design (read abstract); Roth-Schoenebeck-style IC surveys; costly state verification",
+          "judgment": "Audit-IPW payments are known in principal-agent settings; supports P1's statistical basis; confirms the estimator is not our contribution."
+        },
+        {
+          "group": "F8",
+          "source": "Hugging Face papers API (arXiv index)",
+          "sort": "date desc (local re-sort) with keyword filter referr|commission|affiliate & agent",
+          "query": "agents refer tasks to other agents commission credit assignment collusion",
+          "candidates": "0 after filter",
+          "judgment": "No hit; index coverage is partial."
+        },
+        {
+          "group": "F9",
+          "source": "OpenAlex",
+          "sort": "relevance",
+          "query": "'referral reward mechanism multi-agent reinforcement learning collusion'; 'referral commission language model agents'",
+          "candidates": "none - HTTP 429 (retry-after 51986 s, quota exhausted for the shared IP)",
+          "judgment": "FAILED; not evidence of novelty; replaced by Crossref + WebSearch + arXiv."
+        },
+        {
+          "group": "F10 (library side)",
+          "source": "InsightPro semantic search",
+          "sort": "semantic score",
+          "query": "paying an agent that recommends another agent according to the counterfactual increase in team return measured by randomized audits; ...; counterfactual rollouts from restored states; incrementality vs last-click",
+          "candidates": "learning-auctions-pricing-P0217, I0065, I0414, I0242, P0048, I0057, P0025; cooperation-norms-I0045",
+          "judgment": "Library and web point to the same families (diffusion/pivot payments, lift-based allocation, LLM-market auctions); the closest outside-library works (MPT, 2604.22785, 2610.22201) are closer to the core contribution than anything in the library."
+        }
+      ],
+      "closest_outside_library": "Ben-Gal & Tong, 'Marginal-Contribution Policy Gradients under Filtered Feedback for Multi-Agent LLMs', arXiv 2604.22785 (v3, 14 Nov 2026). Overlap: proves winner-take-all credit is biased; uses contribution signals and a learned-contribution estimate corrected by randomly sampled exact counterfactual evaluations with inverse-probability weighting and a square-root audit-allocation rule - the same estimator we use for lift. Difference: cooperative variance-reduction for routed/collaborative agents; no payments between self-interested agents, no referral channel, no blinding or randomized mainline, no collusion/sandbagging/Sybil analysis, no sequential bucket-brigade market, no exploration of passers. Also close: MPT arXiv 2610.22322 (19 Oct 2026; base system, no referral) and Gemp et al. arXiv 2610.22201 (15 Oct 2026; self-interested sequential auctions, collusion and LLM fine-tuning left as future work).",
+      "library_web_crosscheck": [
+        {
+          "entry": "learning-auctions-pricing-P0048 (core problem)",
+          "library_says": "Social network auctions struggle to reconcile diffusion, truthful reporting, false-identity resistance and non-deficit because diffusers control participation and rewards/fake nodes change payoffs (22 papers, first seen 2017).",
+          "web_found": "PDM arXiv 2605.17221 (17 May 2026, abstract read): IC + non-negative revenue + constant-approx efficiency on path graphs, collusion-proof variant trades revenue; GPR (Jeong & Lee, GEB 2024): groupwise collusion-proof and Sybil-proof; STM/SCM arXiv 2211.01984: Sybil-proof mechanisms have zero worst-case efficiency; IJCAI 2021 survey (abstract read). No sequential/learning-agent referral work found.",
+          "agree": "Yes - static progress, trade-offs remain; open for learned sequential markets.",
+          "change": "Claims restricted to expected-payment properties under blind audits; no dominant-strategy collusion-proofness claimed; target 'attribution farming' coalitions."
+        },
+        {
+          "entry": "selective-prediction-defer-P0016 (secondary problem)",
+          "library_says": "Deferral policies limited by unobservable expert competence, allocation-learning coupling and selection bias in observational estimates (29 papers).",
+          "web_found": "arXiv newest-first '\"learning to defer\" language model': 2612.28564 (Dec 2026), 2604.27723, 2604.13285, 2410.15761 - deferral to fixed models/experts; none with co-learning peer agents or incentives.",
+          "agree": "Yes.",
+          "change": "Use paired restore-based audits (randomized, not observational) to estimate referral benefit, removing selection bias for audited turns."
+        },
+        {
+          "entry": "learning-auctions-pricing-P0127 (secondary problem)",
+          "library_says": "Bidders struggle to learn because bids determine feedback visibility; censoring (24 papers).",
+          "web_found": "MPT paper Sec. 2.3 and repo counterfactual_driver.py (read): bid pairs only on contested turns (runner-up nonzero); all-pass turns reopen with synthetic floor bids and are not contested; Unbiased Lift-based Bidding arXiv 2007.04002 (listing): lift training data biased toward winners.",
+          "agree": "Yes - the censoring mechanism is present in MPT.",
+          "change": "Added referral-induced exploration pairs for passers; predictor f trained only on audited samples."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0186 (borrowed insight; member m40759 / paper 40759)",
+          "library_says": "Diffusion rewards/payments compensate recruiters; CSM pays intermediaries by marginal effects, works when counterfactual welfare is computable, fails otherwise.",
+          "web_found": "CSM abstract arXiv 1807.06822 (read); IDM abstract arXiv 1702.03627 (read); arXiv newest-first found 2203.07796 multi-unit diffusion auctions with intermediaries and PDM 2605.17221; citing-forward lookup for 1807.06822 FAILED (OpenAlex 429, Semantic Scholar 429).",
+          "agree": "Yes, as far as checked (forward citations not checked).",
+          "change": "Made the counterfactual computable by sampled restore-and-branch audits and replaced exact welfare by an unbiased DR estimate."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0057 (borrowed insight; paper 417226)",
+          "library_says": "Allocate by incremental action probability induced by an impression, not total post-impression probability; subtract background actions.",
+          "web_found": "arXiv: 2007.04002 Unbiased Lift-based Bidding (2020), 2206.01293 incrementality bidding via RL (2023), 2208.12809 Incrementality Bidding & Attribution (2022); Crossref: Berman 2018 Marketing Science abstract (last-touch over-incentivizes; Shapley better); Konitzer arXiv 2607.09608 (10 Jul 2026, abstract read): audience-level ITT holdouts + individual-level PIE remove the 'own goal' of last-touch.",
+          "agree": "Yes - confirmed and extended (individual-level incrementality prediction).",
+          "change": "Adopted a PIE-style lift predictor trained only on randomized audits inside a doubly-robust estimator."
+        },
+        {
+          "entry": "stackelberg-commitment-design-I0072 (borrowed insight)",
+          "library_says": "Peer agreement or limited ground-truth spot checks can incentivize truthful reports; peer prediction alone cannot exclude no-effort equilibria under cheap coordination (26 papers).",
+          "web_found": "arXiv 2603.27049 (Mar 2026, abstract read): sentinel audits at controllable rate with IPW keep incentives at finite cost; arXiv 2402.13567 spot-check equivalence (listing); PROVE arXiv 2611.34215 (abstract read): LLM peer verification drifts into collusion when outcome feedback rewards acceptance.",
+          "agree": "Yes, qualified: spot checks work when audits are independent/undetectable; peer schemes fail under coordination.",
+          "change": "No peer-agreement referral payments (candidate C2 rejected); audits use environment ground truth; added hidden coin, sealed targets and randomized mainline."
+        },
+        {
+          "entry": "coop-marl-I0142 (borrowed insight)",
+          "library_says": "Counterfactual/difference/Shapley rewards construct individual signals from team reward; inaccurate estimates distort credit (52 papers).",
+          "web_found": "CCPO arXiv 2603.21563 (abstract read): removal counterfactual credit for LLM multi-agent; 2604.22785 (intro + App. B read): contribution signals keep the cooperative gradient and only reduce variance; winner-take-all is biased.",
+          "agree": "Yes, refined: in cooperative training a commission adds only variance reduction.",
+          "change": "Framed the alignment claim around ledger-only (self-interested) learning, where the commission changes incentives; team-trained arm kept as reference."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0414 (neighbour insight; paper 205969)",
+          "library_says": "Reverse second-price auction paying marginal quality relative to runner-up aligns LLM providers' compute with welfare; fails under collusion/manipulation.",
+          "web_found": "arXiv 2601.21839 abstract (read): users pay proportionally to the winner's marginal value over the second-highest bidder.",
+          "agree": "Yes.",
+          "change": "Lift baseline = re-cleared market without the referral (runner-up logic); second-price clearing for sponsored turns."
+        },
+        {
+          "entry": "paper 202368 Economy of Minds (neighbour, domain multi-agent-coordination)",
+          "library_says": "Successors pay predecessors; local economic incentives support multistep collaboration; frozen weights, fixed bids.",
+          "web_found": "arXiv 2606.02859 HTML (abstract + App. C.5 read): cartels survive if some sub-coalition has non-negative aggregate external drift; no follow-ups found by arXiv newest-first '\"economy of minds\"' other than MPT.",
+          "agree": "Yes.",
+          "change": "Burned penalties, ring/cartel metrics and clone-group tests added."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0242 (neighbour insight, risk)",
+          "library_says": "Buyer coalitions avoid internal bid escalation by representative bidding and gain in aggregate.",
+          "web_found": "Not separately checked on the web beyond the library's member evidence (papers 95272, 101267).",
+          "agree": "n/a (used as a risk).",
+          "change": "Second-price clearing for sponsored turns; clearing-price and upstream-credit-share metric; listed as unresolved risk."
+        }
+      ]
+    },
+    "experiment": "Sketch, details undecided. Testbeds: MPT's MineStudio crafting, VLN-CE R2R and OpenResearcher, plus mixed-motive variants: private observation slices with public channel; private act bonus psi in {0, 0.1, 0.3} x mean turn credit; owner groups of 2-4 clones (ring/Sybil); a 'shy agent' whose SFT data is biased to passing. Arms: MPT team-trained; MPT ledger-trained; + cheap-talk referral; + last-touch commission; + bids-only allocation-pivotal commission (IDM/GPR-style); + realized-outcome escrow; LiftRef (q in {0.1,0.25,1}); ablations (Z revealed, no mainline randomization, unsigned commission, default-response baseline, pure IPW); team-trained + LiftRef channel. Metrics: task return at matched training FLOPs; referral rate and precision P(Y>0|audited referral); commission-lift calibration; ring index (reciprocity among Y<=0 referrals); clone-group commission share; off-path quality gap of held-out actors; mean clearing price and upstream credit share; shy-agent participation and recovery time; extra branch turns per episode. Predictions: H1 last-touch -> high referral rate with near-base-rate precision and rings, LiftRef -> high precision, near-zero rings; H2 LiftRef + ledger training recovers a substantial part of the ledger-vs-team gap in mixed-motive variants (magnitude is a hypothesis); H3 shy agent locked in under MPT, recovers under LiftRef; H4 revealing Z or removing mainline randomization creates an off-path gap and commission inflation; H5 threshold in kappa/psi; H6 clearing prices do not collapse. Resources: MPT-scale (paper: 4xB200 for RL plus environment GPUs) with an estimated 1.2-1.5x for audits (unverified); requires snapshot/restore environments; a live-holdout mode for irreversible environments is an untested extension. No experiments have been run.",
+    "failure_conditions": [
+      "Ledger-trained agents with last-touch commissions do not learn referral spam or rings (precision stays high): the farming problem is not real for these learners and the settlement rule adds nothing over last-touch.",
+      "LiftRef referral precision and task return are no better than unpaid cheap-talk referrals at matched FLOPs.",
+      "Audited lift over MPT's branch horizon is so noisy (or mostly zero in terminal-reward tasks) that commission-lift calibration is near zero and referral heads do not learn.",
+      "MPT has no measurable pass lock-in (a shy agent recovers equally fast through floor reopens and runner-up flips), removing the exploration benefit.",
+      "Revealing the audit coin or removing randomized mainline assignment does not change behaviour (no off-path gap), contradicting the blinding rationale - or, conversely, cartels show a large off-path gap even with blinding (P3 fails).",
+      "Sponsorship lowers clearing prices and upstream credit share enough to hurt task return (bid-rigging), and second-price clearing does not fix it.",
+      "Gains disappear when audit compute is counted in matched-FLOP comparisons.",
+      "A prior paper is found that already pays referral commissions by audited counterfactual lift among learning agents in a sequential market."
+    ],
+    "scientific_potential": "Conditional. If the core holds, market-based agent swarms gain a priced, manipulation-resistant way to route private information about WHO should act, and the field gains first evidence on whether RL-trained LLM agents rediscover attribution fraud (spam, rings, sandbagging) under naive commissions - both relevant to open, multi-owner agent economies that MPT, Economy of Minds and 2610.22201 point toward but leave open on self-interest and collusion. Strongest grounds: classical pivot/incrementality logic (CSM 《40759》, IDM 《408216》, lift-based bidding 《417226》, Berman 2018); MPT already pays for restore-and-branch, so paired lift is measurable at marginal cost; unbiasedness of DR/IPW correction under independent hidden audits (2604.22785, 2603.27049). Weakest links: short-horizon lift noise in sparse-reward tasks; whether ledger-only learners actually exhibit the predicted last-touch pathology; the held-out-actor sandbagging bound is argued not proved; component novelty is limited (estimator and pivot payments are known), so the paper's value rests on the combination, the strategic analysis and the empirical phenomena. Known weakness: does not address default-winner over-participation under ledger-only learning. Key conditions: resettable environments; audit blinding (sealed targets, hidden coins, no pre-announcement leakage); kappa large enough relative to private incentives. Judgement: enough for an independent paper if H1 and H2 hold in at least two of three testbeds; otherwise reduces to a workshop-level result on referral-induced exploration (H3). Novelty checking was limited by OpenAlex/Semantic Scholar unavailability and failed citation-forward lookups."
+  }
+]

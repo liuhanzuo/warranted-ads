@@ -1,0 +1,333 @@
+[
+ {
+  "title": "Bets, Not Branches: Settled Conditional Forecasts as Amortized Counterfactuals for Bid Learning in Market-Based Agent Post-Training",
+  "problem": "Core problem (main domain learning-auctions-pricing): learning-auctions-pricing-P0127 (returned by semantic search inside the domain; 24 supporting papers): bidders struggle to learn near-optimal bids because bids simultaneously determine winning, payments and feedback visibility; feedback is observable only upon winning. MPT (arXiv 2610.22322) bid learning is an instance: an agent learns the value of acting only on turns it wins, and MPT buys the missing feedback with counterfactual branches (code: up to 4 contested turns per episode, snapshot restored on two spare slots, each branch run 4 more turns, BT label from the branch-return sign; ties discarded). This requires a resettable simulator and a verifiable reward (MPT Appendix D limitations 1 and 2), spends one fresh rollout per label, gives noisy one-sample labels (illustration, own calculation: with branch values 0.6 vs 0.4, 48% of pairs tie and only 69% of the rest are correct), and never labels uncontested turns, so a passing agent gets no evidence to wake up. Secondary problem (cross-domain): multi-agent-coordination-P0146 (15 papers): RL for LLM multi-agent collaboration cannot distinguish member contributions; the participation decision is such a contribution question. Obstacles shaping the design: stackelberg-commitment-design-P0039 (when reports decide selection, forecasters misreport; missing outcomes give no scoring basis) and stackelberg-commitment-design-P0106 (peer prediction without ground truth admits uninformative equilibria). Web check: still unsolved in this form. Action-level credit for LLM teams has advanced (COSAC 2604.17693, TWICE 2610.31544, CoMO 2612.10834, C3 2603.06859) but no work learns participation bids without restores; RoboAware 2610.11480 still uses state-locked branching; Gemp et al. 2610.22201 learn bids from realised profits but with frozen LLMs and bids that are themselves value estimates.",
+  "mechanism": "Setting: N separately parameterized LLM agents, a public channel, and a platform that only executes published rules with public randomness and keeps a ledger. (1) Sealed report: each agent emits <b, f>: the MPT share bid b in {0,...,0.8} and a conditional forecast f in [0,1] of Z^(i), the normalized short-horizon branch value if agent i acts now (the quantity MPT uses to score branches; eventual success for terminal-reward tasks). Forecasts go only to the ledger. (2) Allocation stays MPT's argmax bid; in an irreversible mode a turn is given with probability eps to a random non-passing bidder (propensity logged). (3) Audits: in resettable environments a contested turn is audited with public probability rho_t >= rho_min > 0, larger where winner and runner-up forecasts are close or unreliable ('audit where bets disagree'); audits reuse MPT's branch machinery. (4) Settlement: sigma_{i,t} = lambda * (o/p) * S(f, Z_hat), Brier S(f,z) = 1-(f-z)^2, with o the observation indicator (actor, audited runner-up, explored agent) and p its probability. Proposition 1 (sketch): if p>0, the draw is independent of Z, and f does not enter allocation or act credit, E[sigma] = lambda * E[S(f,Z)|i acts], uniquely maximised by the honest conditional mean for every agent including expected losers (APSM sparse-audit identity; Chen et al. decision-market IPW; actor conditioning per paper 186694). Proposition 2 (sketch): if forecasts allocated the turn and winning were worth G, a deviation delta that flips allocation costs lambda*delta^2 and pays G, so inflation pays near ties (ELF 415268; APSM Top-K result); the design removes this channel instead of compensating it. (5) Training (MPT 4 act : 1 bid alternation): act tokens keep MPT REINFORCE with bucket-brigade credit; forecast tokens are trained only by their own score sigma and are masked out of act and BT losses; bid tokens get BT pairs labelled without rollouts: each agent's forecasts are recalibrated by an IPW-weighted isotonic map c_i from its ledger history; for a contested turn Delta = c_w(f_w) - c_u(f_u); the flip answer is produced as in MPT by resampling the winner's bid text below the runner-up (generation only); prefer original if Delta > delta, flip if Delta < -delta, else audit or discard (soft BT target sigmoid(Delta/tau) as a variant); for uncontested turns a passing agent j with c_j(f_j) - c_w(f_w) > delta gets a 'wake-up' pair preferring a bid above b_w over passing; audited turns add exact branch labels and measure forecast-label agreement. (6) Unverifiable mode ('word-of-mouth' settlement): after an episode K>=2 randomly drawn reviewers read the public transcript and report the probability that the final output is acceptable plus per-turn progress verdicts; recusal (a reviewer never settles its own forecasts or turns it acted in) and median aggregation cap influence; the aggregate verdict replaces the realised outcome in forecast settlement (proxy scoring; better-informed reference agent as in self-resolving markets) and as the terminal reward of the bucket brigade; reviewers are paid by multi-task peer prediction over a batch plus IPW spot checks against ground truth at rate kappa>0 to break uninformative equilibria. Borrowed insights and how they inspired it: learning-auctions-pricing-I0131 (main domain; exploration and return estimation under win/loss feedback -> explore mode and treating feedback visibility as the obstacle); stackelberg-commitment-design-I0043 (domain stackelberg-commitment-design; ELF randomized selection and proxy scoring rules -> keep forecasts out of allocation, proxy settlement by reviewers); human-ai-decision-reliance-I0227 (domain human-ai-decision-reliance; random exploration + importance weighting for counterfactual feedback -> IPW settlement with positive audit/exploration propensities); conformal-prediction-I0157 (domain conformal-prediction; IPW / doubly-robust calibration under adaptive logs -> IPW isotonic recalibration c_i); stackelberg-commitment-design-I0072 (peer payments plus spot checks without ground truth -> review layer) and stackelberg-commitment-design-I0229 (spread outcome-determination influence among conflicted arbiters, paper 408177 -> recusal, random draw, median); adversarial-online-learning-I0117 (calibrated peer predictions as surrogate losses -> justification for reviewer-settled losses). Why it aligns individual and collective incentives: each agent's income is revenue share plus lambda*score; the score is maximised by honest forecasts independently of winning probability, and inflation cannot buy a turn in the current episode; bids are taught to hand the turn to the best calibrated forecaster, approximating MPT's team-optimal branch labels at a fraction of the rollouts.",
+  "previous_work": [
+   {
+    "title": "Learning Self-Orchestration in Decentralized Agent Swarms",
+    "url": "https://arxiv.org/abs/2610.22322",
+    "read_depth": "full text (user-provided local copy /scratch/arxiv_2610.22322/paper.txt, all sections and appendices A, B.1.6, D) plus abstract page via web_search.py fetch; official code files read",
+    "source_location": "Sections 2.1-2.3, 3.2-3.4, Appendix A Algorithm 1, Appendix D limitations; code: economy_engine/engine.py, auction.py, counterfactual_driver.py, scripts/train_mc_mpt.sh header",
+    "overlap": "Base method: sealed bids that allocate turns and set bucket-brigade revenue shares; bids trained by BT on counterfactual branch returns.",
+    "difference": "Needs a restore per contested turn and a verifiable reward; labels are one-sample and ignore uncontested turns. We amortize branches into IPW-settled conditional forecasts, add restore-free and verifier-free settlement modes and wake-up pairs; MPT's action credit is kept."
+   },
+   {
+    "title": "Strategic Calibration in LLM Multi-Agent Systems: Audited Pivot Scoring for Truthful Elicitation",
+    "url": "https://arxiv.org/html/2610.33728",
+    "read_depth": "full-text ranges via web_search.py fetch: characters 0-18,000 and 35,731-42,731 of 107,307 (truncated; not read in full)",
+    "source_location": "Abstract, Introduction, Method (problem setup, pivot charge, sparse outcome verification eq. 6-7, APSM transfer eq. 8-11), sparse-audit trade-off, Related Work, Conclusion and Limitations",
+    "overlap": "Closest outside work: IPW-weighted sparse audits with a strictly proper score make LLM agents' confidence reports truthful when reports decide Top-K allocation; shows LLM agents inflate confidence under allocation incentives; reports 15-30x transfer variance at audit rate 0.1.",
+    "difference": "Inference-time elicitation with fixed candidate content, myopic agents, no strategic generation, no training, one-shot allocation by the report. We keep reports out of allocation and use settled forecasts at training time as a critic for sequential participation-bid learning in a revenue-share market; we add exploration and review settlement."
+   },
+   {
+    "title": "Decision Market Based Learning For Multi-agent Contextual Bandit Problems",
+    "url": "https://arxiv.org/html/2212.00271",
+    "read_depth": "full-text range via web_search.py fetch: characters 0-12,000 of 62,694 (truncated)",
+    "source_location": "Abstract, 1 Introduction, 2 Related Work (2.1 multi-agent learning, 2.2 bandits, start of 2.3 decision markets)",
+    "overlap": "Decision markets with strictly proper decision scoring rules used as the reward mechanism of a multi-agent learning system; deterministic decision rules lead to manipulative dynamics; stochastic rules make agents learn accurate reports.",
+    "difference": "One-step contextual bandits, non-LLM agents that only hold information (they do not act); no sequential credit, no bids as revenue shares, no audits or unverifiable settlement."
+   },
+   {
+    "title": "Self-Resolving Prediction Markets for Unverifiable Outcomes",
+    "url": "https://arxiv.org/html/2306.04305v2",
+    "read_depth": "full-text ranges via web_search.py fetch: characters 0-13,000 of 149,622 (truncated)",
+    "source_location": "Abstract, 1 Introduction, Contributions, start of 2 Related Work (decision markets need randomization and eventual outcomes)",
+    "overlap": "Settling forecasts against a better-informed reference agent (final agent after random stopping) is a truthful perfect Bayesian equilibrium without ground truth; uninformative equilibria also exist.",
+    "difference": "Market theory with Bayesian agents; we use the idea only as the review layer inside LLM swarm training, with recusal, median aggregation and ground-truth spot checks."
+   },
+   {
+    "title": "Decentralized LLM Workflows via Sequential Auctions",
+    "url": "https://arxiv.org/html/2610.22201",
+    "read_depth": "full-text range via web_search.py fetch: characters 0-14,000 of 84,254 (truncated)",
+    "source_location": "Abstract, 1 Introduction, 2 Background (2.1 sequential spot market MDP, 2.2 auction mechanisms and credit assignment)",
+    "overlap": "Self-interested LLM agents bid for the right to act in a bucket-brigade market; bids learned from realised profits (Mirror Descent, Thompson sampling, Bayes-optimal, PPO) without counterfactual branches; Vickrey makes bids Q-value estimates.",
+    "difference": "Frozen LLMs with trainable bid networks; the bid is the value estimate and decides allocation (forecast-as-bid), so it carries allocation incentives. We keep MPT share bids and add a separate, allocation-free, IPW-settled forecast used to label bid preferences while LLM weights are trained."
+   },
+   {
+    "title": "Decentralized Reinforcement Learning: Global Decision-Making via Local Economic Transactions",
+    "url": "https://arxiv.org/abs/2007.02382",
+    "read_depth": "abstract via web_search.py fetch; mechanism details from the background section of 2610.22201 read above",
+    "source_location": "arXiv abstract page; 2610.22201 section 2.2 summary of Chang et al.",
+    "overlap": "Society of agents trading the right to act; Vickrey auction aligns local profit with the global MDP optimum; bids reveal Q-values.",
+    "difference": "Equilibrium relies on clones and bids that are value estimates; no LLMs, no conditional-forecast settlement, no unverifiable outcomes."
+   },
+   {
+    "title": "Proxy Forecasting to Avoid Stochastic Decision Rules in Decision Markets",
+    "url": "https://arxiv.org/abs/2303.10857",
+    "read_depth": "abstract via web_search.py fetch",
+    "source_location": "arXiv abstract page",
+    "overlap": "Score conditional forecasts against proxies (principal's signal or peer-prediction-elicited signals) so a deterministic decision rule stays incentive compatible; evaluated in a multi-agent bandit learning system.",
+    "difference": "Bandits, information holders not actors; our review settlement is a proxy of the same kind but applied to sequential LLM bid learning with recusal and spot checks."
+   },
+   {
+    "title": "Eliciting Forecasts from Self-interested Experts: Scoring Rules for Decision Makers",
+    "url": "https://arxiv.org/abs/1106.2489",
+    "read_depth": "abstract via web_search.py fetch",
+    "source_location": "arXiv abstract page",
+    "overlap": "Experts with a stake in the decision misreport; compensation rules restore properness.",
+    "difference": "Single expert, known utilities; we avoid the need for compensation by making forecasts allocation-free and paying them only through their own score."
+   },
+   {
+    "title": "Incentive-Compatible Forecasting Competitions",
+    "url": "https://arxiv.org/abs/2101.01816",
+    "read_depth": "InsightPro structured paper card and member evidence (entries stackelberg-commitment-design-I0043, -P0039); full text not read",
+    "source_location": "InsightPro record /api/v1/papers/415268: thesis, problem, insight, works/fails-when",
+    "overlap": "Deterministic winner selection on reports breaks truthfulness; randomized allocation by relative accuracy restores it.",
+    "difference": "Forecasting competitions with a single prize; we use the lesson to keep forecasts out of allocation entirely and to require positive audit/exploration propensities.",
+    "paper_id": 415268
+   },
+   {
+    "title": "Conditional Forecasts and Proper Scoring Rules for Reliable and Accurate Performative Predictions",
+    "url": "https://arxiv.org/abs/2510.21335",
+    "read_depth": "InsightPro structured paper card; WebSearch summary of the IPW full-support condition; full text not read",
+    "source_location": "InsightPro record /api/v1/papers/186694; WebSearch result summary (final search FS11)",
+    "overlap": "Conditioning forecasts on a mediator and IPW weighting make proper scores proper under performative prediction; needs full support.",
+    "difference": "Single forecaster theory; we apply it per agent to 'if I act' forecasts in a multi-agent training loop.",
+    "paper_id": 186694
+   },
+   {
+    "title": "Truthfulness Despite Weak Supervision: Evaluating and Training LLMs Using Peer Prediction",
+    "url": "https://arxiv.org/abs/2601.20299",
+    "read_depth": "abstract via web_search.py fetch plus InsightPro structured card",
+    "source_location": "arXiv abstract page; InsightPro record /api/v1/papers/255562",
+    "overlap": "Peer-prediction scores used as training reward for LLMs without ground truth.",
+    "difference": "Single-answer truthfulness; not participation bids or conditional forecasts; we use peer prediction only to pay reviewers in the unverifiable mode.",
+    "paper_id": 255562
+   },
+   {
+    "title": "CoMAS: Co-Evolving Multi-Agent Systems via Interaction Rewards",
+    "url": "https://arxiv.org/abs/2510.08529",
+    "read_depth": "InsightPro structured card only",
+    "source_location": "InsightPro record /api/v1/papers/254575",
+    "overlap": "Agents' critiques of one another serve as RL rewards without external supervision (agent mutual review).",
+    "difference": "No incentive-compatibility analysis, no auctions or bids; we do not claim peer-review rewards as new.",
+    "paper_id": 254575
+   },
+   {
+    "title": "Can an Agent Learn to Predict Its Own Failure? Outcome-Grounded Confidence Calibration in LLM Agents",
+    "url": "https://arxiv.org/abs/2610.18614",
+    "read_depth": "abstract via web_search.py fetch",
+    "source_location": "arXiv abstract page",
+    "overlap": "Trains an agent's verbalized step confidence with proper scoring rules against the eventual episode outcome (AUROC 0.68-0.85; ECE 0.42 to below 0.12); notes within-task discrimination is hard.",
+    "difference": "Single agent, factual outcomes only; we need conditional forecasts comparable across agents in the same state, settled with IPW; its within-task finding is our main risk."
+   },
+   {
+    "title": "The Trace Is the State: Exact Credit Assignment for LLM Agent Teams (C3)",
+    "url": "https://arxiv.org/abs/2603.06859",
+    "read_depth": "abstract via web_search.py fetch",
+    "source_location": "arXiv abstract page",
+    "overlap": "Counterfactual continuations give near-exact message credit; a learned critic trained on the same rollouts reaches only 0.29 rank correlation versus 0.69.",
+    "difference": "Message-level credit with executable counterfactuals; argues against replacing branches by predictions, which we must test (hypothesis H5) for participation decisions."
+   },
+   {
+    "title": "Classifier Fitness Based on Accuracy (XCS)",
+    "url": "https://doi.org/10.1162/evco.1995.3.2.149",
+    "read_depth": "metadata via Crossref and Semantic Scholar; content from a secondary WebSearch summary; primary text not accessible (HTTP 403)",
+    "source_location": "Crossref record; WebSearch summary of the abstract",
+    "overlap": "Neighbouring field: classifiers keep payoff predictions and are rewarded by prediction accuracy rather than bucket-brigade strength.",
+    "difference": "Non-strategic rules, no inverse-propensity settlement for winner-only feedback, no LLMs or mixed motives."
+   }
+  ],
+  "novelty_check": {
+   "search_queries": [
+    "Opening survey: arXiv web newest '\"peer prediction\"'; arXiv web newest '\"prediction market\" \"language model\" agents'; arXiv web newest '\"multi-agent\" \"peer evaluation\" reinforcement learning language'; Crossref 'peer prediction large language models information elicitation'; DataCite 'peer prediction language model agents'; WebSearch x4 (peer prediction rewards, prediction-market RL, 2026 MARL credit survey, LLM auctions). Failed: arXiv API x3, OpenAlex x3, Semantic Scholar x1 (429).",
+    "InsightPro: domains search x2, names x6, domain multi-agent-coordination, semantic searches within multi-agent-coordination, coop-marl, agentic-rl, stackelberg-commitment-design, learning-auctions-pricing; lexical 'peer prediction', 'decision market'; entries P0127, I0131, P0146, I0043, P0039, I0227, I0117, I0229, I0157; 30+ paper cards.",
+    "Cross-check: arXiv web newest '\"decision market\"', '\"decision scoring rule\"', '\"self-resolving\"', '\"bucket brigade\"', '\"proper scoring\" \"multi-agent\" language', '\"market-based post-training\"', '\"censored feedback\" OR \"one-sided feedback\" auction bidding', '\"conditional forecasts\" language model', '\"forecasting competition\" incentive truthful'; Semantic Scholar citing 2601.20299, 2212.00271, 2510.21335 (ok) and 2101.01816, 2306.04305, 2510.08529 (failed 429); Crossref x2; WebSearch x3.",
+    "Final search: arXiv web newest x8 (IPW + scoring rule; audits + proper scoring + allocation; bids + value estimates; auction + credit assignment; counterfactual branching + value; peer prediction + reinforcement); Crossref (XCS accuracy-based fitness; self-interested experts scoring rules); DataCite x2; OpenAlex (failed: 429 daily budget); WebSearch x3 (IPW-settled forecasts replacing rollouts; Hayek machine / economics of mind; XCS)."
+   ],
+   "closest_work": "Outside the library: APSM (arXiv 2610.33728, 24 Oct 2026) for the incentive layer; Wang & Pfeiffer decision-market learning (2212.00271, 2022; 2303.10857, 2023); Chang et al. 2020 (2007.02382) and Gemp et al. (2610.22201, Oct 2026) for bids as value estimates; MPT (2610.22322) as base; 2610.18614 for proper-score training of verbalized outcome probabilities. Inside the library: ELF (415268), performative conditional forecasts (186694), peer-prediction LLM training (255562), CoMAS (254575).",
+   "already_done_test": "Each component exists: IPW-audited strictly proper scoring of LLM reports that decide allocation (APSM); decision markets as a multi-agent learning mechanism (bandits); bids as Q-value estimates learned from profits (Chang et al., Gemp et al.); proxy / self-resolving settlement without ground truth; peer-prediction or critique rewards for LLMs (255562, CoMAS, BTS-RL 2608.25267); restore-based counterfactual credit (MPT, C3, RoboAware). No found work (i) trains participation bids of an auction-orchestrated LLM swarm from settled conditional forecasts instead of per-turn branches, (ii) keeps forecasts allocation-free and paid only by their own score during training, (iii) schedules audits where bets disagree, or (iv) produces bid labels for uncontested turns. Searches returning no hits are not taken as proof.",
+   "remaining_contribution": "Amortizing MPT's counterfactual branches into IPW-settled conditional forecasts for participation-bid learning: rollout budget per contested turn from 1 to rho, a restore-free exploration mode, a verifier-free review mode with recusal and spot checks, wake-up pairs, and a measured answer to whether agents' own conditional forecasts can replace executed counterfactuals for who-should-act decisions (contrast with C3's negative result for message credit). Combination-type contribution with falsifiable operational claims H1-H6; not a new elicitation theorem.",
+   "unresolved_risks": [
+    "Within-state forecast resolution across agents may be too low at 2-8B scale (C3 critic 0.29; 2610.18614 within-task discrimination hard).",
+    "IPW variance at low audit or exploration rates (APSM: 15-30x transfer variance at 0.1).",
+    "Reviewer monoculture / uninformative equilibria (2606.26583 rho=0.70; 2612.14735 no clear PP advantage) even with spot checks.",
+    "The FLOP share of MPT's branch phase is not reported; the efficiency gain may be small.",
+    "Non-myopic manipulation through future labels; confounding of 'if I act' forecasts by state features correlated with winning.",
+    "Search gaps: OpenAlex unavailable (429 daily budget); forward citations of ELF, self-resolving markets and CoMAS not retrieved; work newer than the arXiv web index may be missed."
+   ],
+   "final_search": [
+    {
+     "group": "FS1",
+     "source": "arXiv web search",
+     "sort": "newest first",
+     "query": "\"inverse propensity\" \"scoring rule\"",
+     "candidates": "none (0 hits)",
+     "judgement": "no direct prior combination found by this phrasing"
+    },
+    {
+     "group": "FS1b",
+     "source": "arXiv web search",
+     "sort": "newest first",
+     "query": "audits truthful elicitation \"proper scoring\" agents allocation",
+     "candidates": "APSM 2610.33728",
+     "judgement": "closest outside work; inference-time elicitation, not bid training; read in two ranges"
+    },
+    {
+     "group": "FS2/FS2b/FS3",
+     "source": "arXiv web search",
+     "sort": "newest first",
+     "query": "agents bid \"value estimates\" auction \"reinforcement learning\" society; society of agents auction bids \"credit assignment\" reinforcement; auction \"credit assignment\" \"reinforcement learning\" agents",
+     "candidates": "1809.03152 only (ad impression MARL)",
+     "judgement": "irrelevant; Chang et al. and Gemp et al. found earlier by other phrasings"
+    },
+    {
+     "group": "FS4",
+     "source": "arXiv web search",
+     "sort": "newest first",
+     "query": "\"counterfactual branching\" value (and a longer variant with 0 hits)",
+     "candidates": "RoboAware 2610.11480",
+     "judgement": "learns a responsibility coordinator from state-locked counterfactual branches; restore-based, confirms the gap"
+    },
+    {
+     "group": "FS5",
+     "source": "arXiv web search",
+     "sort": "newest first",
+     "query": "\"peer prediction\" reinforcement",
+     "candidates": "2611.08366 Ordinal Agreement; 2106.03007 Truthful Self-Play",
+     "judgement": "peer prediction as reward in MARL communication exists; not for bids or forecast settlement"
+    },
+    {
+     "group": "FS6 (neighbouring field: learning classifier systems)",
+     "source": "Crossref",
+     "sort": "relevance",
+     "query": "classifier fitness based on accuracy XCS prediction bucket brigade",
+     "candidates": "XCS (Wilson 1995); Q-bucket-brigade counterexample (2007)",
+     "judgement": "old analogue of accuracy-scored predictions replacing strength; non-strategic, no IPW, no LLMs"
+    },
+    {
+     "group": "FS7 (neighbouring field: decision analysis / economics)",
+     "source": "Crossref",
+     "sort": "relevance",
+     "query": "eliciting forecasts self-interested experts scoring rules decision makers compensation",
+     "candidates": "Boutilier 2012",
+     "judgement": "theory for experts with a stake in decisions; our design avoids compensation by decoupling"
+    },
+    {
+     "group": "FS8",
+     "source": "OpenAlex",
+     "sort": "relevance",
+     "query": "decision markets conditional forecasts stochastic decision rule learning agents",
+     "candidates": "FAILED (HTTP 429, daily budget exhausted, retryAfter 51839 s)",
+     "judgement": "source unavailable; compensated with Crossref, DataCite and WebSearch; not treated as no-overlap"
+    },
+    {
+     "group": "FS9/FS10",
+     "source": "DataCite",
+     "sort": "relevance",
+     "query": "decision market reinforcement learning; proper scoring rule language model agents allocation",
+     "candidates": "none relevant",
+     "judgement": "no conclusion drawn"
+    },
+    {
+     "group": "FS11",
+     "source": "WebSearch tool",
+     "sort": "engine ranking",
+     "query": "agents self-report conditional value forecasts settled by inverse propensity weighted proper scoring to replace counterfactual rollouts in multi-agent LLM training",
+     "candidates": "APSM; 2604.22785; 2510.21335; C3 2603.06859; 2610.18614; 2605.24756",
+     "judgement": "no work combines the three pieces; C3 and 2610.18614 define the main empirical risk; abstracts read"
+    },
+    {
+     "group": "FS12 (neighbouring field: economics of mind / market-based RL)",
+     "source": "WebSearch tool",
+     "sort": "engine ranking",
+     "query": "Hayek machine artificial economy agents bids predictions accuracy credit assignment learning classifier systems economics of mind proper scoring",
+     "candidates": "Baum & Durdanovic 2000; Kwee et al. 2001; 2503.05828; Economy of Minds 2606.02859",
+     "judgement": "none trains bids from scored forecasts"
+    }
+   ],
+   "closest_outside_library": "APSM: Strategic Calibration in LLM Multi-Agent Systems: Audited Pivot Scoring for Truthful Elicitation (arXiv 2610.33728, submitted 24 Oct 2026). Overlap: inverse-propensity-weighted sparse audits plus a strictly proper score make LLM agents' reports truthful when those reports decide allocation; shows inflation under allocation incentives. Difference: inference-time, one-shot, fixed candidate content, reports drive allocation; our forecasts are allocation-free side bets used at training time to label participation bids in a sequential revenue-share market, with exploration and review settlement and adaptive audits. Also close: Wang & Pfeiffer 2212.00271 (Dec 2022; bandit decision markets) and Gemp et al. 2610.22201 (Oct 2026; bids as value estimates learned from profits with frozen LLMs). None of these is in InsightPro; the outside work is closer than the library's closest (ELF 415268, 186694).",
+   "library_web_crosscheck": [
+    {
+     "entry_or_paper_id": "learning-auctions-pricing-P0127",
+     "library_says": "bidders struggle because bids decide feedback visibility; feedback only when winning; exploration conflicts with returns",
+     "web_found": "MPT 2610.22322 (Oct 2026) answers with restore-based branches and lists restore dependence as a limitation; Gemp et al. 2610.22201 (15 Oct 2026) learn bids from realised profits with PPO/Thompson sampling over frozen LLMs; RoboAware 2610.11480 (8 Oct 2026) uses state-locked branching",
+     "agree": "yes; still open for trainable LLM swarms without restores",
+     "change": "framed MPT branches as a simulator-based answer to winner-only feedback and designed audit/exploration/forecast alternatives"
+    },
+    {
+     "entry_or_paper_id": "multi-agent-coordination-P0146",
+     "library_says": "contributions of LLM team members hard to distinguish; overall reward masks errors",
+     "web_found": "survey 2605.02801 (May 2026); COSAC 2604.17693, TWICE 2610.31544, CoMO 2612.10834, C3 2603.06859 (learned critic 0.29 vs counterfactual 0.69 rank correlation), 2604.22785",
+     "agree": "partly; action-level credit is advancing, bid/participation learning is not addressed",
+     "change": "narrowed claim to bid learning; kept MPT action credit; added adaptive audits because of C3"
+    },
+    {
+     "entry_or_paper_id": "stackelberg-commitment-design-I0043 (papers 415268 ELF, 408221 proxy scoring)",
+     "library_says": "proper scores need non-winner-take-all selection; proxies can score unresolved events",
+     "web_found": "APSM 2610.33728 (24 Oct 2026): LLM agents inflate confidence under Top-K; IPW audits + compensation restore truthfulness; 2409.19477 hedging in competitions; citing lookups for 2101.01816 failed (429)",
+     "agree": "yes, extended to LLMs",
+     "change": "forecasts decoupled from allocation rather than compensated; proxy settlement only in the unverifiable mode"
+    },
+    {
+     "entry_or_paper_id": "human-ai-decision-reliance-I0227 (paper 205331)",
+     "library_says": "random exploration + importance weighting corrects counterfactual partial feedback",
+     "web_found": "SOS 2606.12587 abstract (10 Jun 2026) confirms; 2510.21335 needs full support; APSM variance 15-30x at 0.1",
+     "agree": "yes, with variance and positivity caveats",
+     "change": "positive audit/exploration floors; variance risk listed; audit rate as tuned quantity"
+    },
+    {
+     "entry_or_paper_id": "conformal-prediction-I0157 (paper 204743)",
+     "library_says": "IPW / doubly-robust calibration recovers counterfactual coverage under adaptive logs",
+     "web_found": "consistent with APSM eq. 7 and 2510.21335 (read via WebSearch summary)",
+     "agree": "yes",
+     "change": "IPW isotonic recalibration of each agent forecast before labelling"
+    },
+    {
+     "entry_or_paper_id": "stackelberg-commitment-design-I0072 / -P0106",
+     "library_says": "peer payments elicit truthful reports without ground truth; uninformative equilibria remain",
+     "web_found": "2601.20299 (Jan 2026) PP training works for truthfulness; BTS-as-GRPO reward 2608.25267 (Dec 2026); 2612.14735 (9 Dec 2026) no clear accuracy advantage over raw agreement in LLM swarms; monoculture rho=0.70 (2606.26583, Jun 2026); DMI needs >=4-5 samples (2608.16838)",
+     "agree": "partly (qualified for LLM swarms)",
+     "change": "peer prediction demoted to the fallback review layer with recusal, median aggregation and ground-truth spot checks; core claims tested in verifiable mode"
+    },
+    {
+     "entry_or_paper_id": "stackelberg-commitment-design-I0229 (papers 408177, 451815)",
+     "library_says": "limit arbiter influence and pay for marginal information to curb manipulation",
+     "web_found": "self-resolving markets 2306.04305 (EC 2025 version): final-agent reference, truthful PBE, uninformative equilibria; no LLM application found by WebSearch; citing lookup failed (429)",
+     "agree": "yes",
+     "change": "recused, randomly drawn, better-informed reviewer with median aggregation"
+    },
+    {
+     "entry_or_paper_id": "adversarial-online-learning-I0117 (paper 214490)",
+     "library_says": "calibrated peer predictions can replace labels as surrogate losses",
+     "web_found": "consistent with 2306.04305 and 2303.10857 (proxy forecasting)",
+     "agree": "yes (conditions rarely checkable)",
+     "change": "used only as justification for reviewer-settled losses"
+    },
+    {
+     "entry_or_paper_id": "paper 255562 (2601.20299)",
+     "library_says": "peer-prediction rewards train LLM truthfulness with weak experts",
+     "web_found": "Semantic Scholar citing: 2610.11177, 2610.01514 (Oct 2026); no overturn",
+     "agree": "yes",
+     "change": "cited as neighbour; not part of the claimed contribution"
+    },
+    {
+     "entry_or_paper_id": "paper 254575 (CoMAS)",
+     "library_says": "agent critiques provide rewards without supervision",
+     "web_found": "SEPO in 2603.21563 (verifier-anchored self/peer evaluations), Co-RL 2608.17253 (peer majority-vote reward); citing lookup failed (429)",
+     "agree": "yes",
+     "change": "peer-review rewards not claimed as novel"
+    },
+    {
+     "entry_or_paper_id": "paper 186694 (2510.21335)",
+     "library_says": "conditioning on the mediator restores properness under performativity",
+     "web_found": "Semantic Scholar citing: 2602.04402 Performative Learning Theory; WebSearch: IPW score proper only under full support",
+     "agree": "yes",
+     "change": "forecasts conditioned on actor identity and kept private during the episode; positivity required"
+    }
+   ]
+  },
+  "experiment": "Sketch, not a completed protocol. Platform: the official MPT repository (MineStudio Iron Pickaxe with the snapshot server; OpenResearcher deep research), adding a <forecast> field to the bid prompt, ledger settlement, forecast-token masking and audit scheduling reusing counterfactual_driver.py; irreversibility simulated by disabling restore. Arms: MPT (full branches); MPT-rho (branches on a rho-fraction, no forecasts); Bets-not-Branches-audit (rho in {0.05, 0.1, 0.25}, uniform vs disagreement-adaptive); Bets-not-Branches-explore (eps in {0.05, 0.1}, no restore); no-IPW; forecast-as-bid; MPT random-credit ablation; unverifiable mode (labels hidden in training): MPT + single LLM judge, CoMAS-style critique reward, review settlement with/without peer prediction, spot checks, recusal; one adversarial reviewer stress test. Measures: held-out reward (32 seeds x 3 runs, as MPT), FLOPs and environment steps, forecast ECE/AUROC overall and within state (winner vs runner-up), forecast-label agreement on audited turns, non-tied pairs per FLOP, participation shares, inflation index per agent, reviewer accuracy vs ground truth. Distinguishing predictions: H1 matched-FLOP reward >= MPT and fewer env steps to MPT's final reward; H2 agreement rises and predicts gains, lower without IPW; H3 more non-tied pairs and earlier participation of starved agents; H4 forecast-as-bid inflates, separated design stays calibrated; H5 who-should-act agreement well above C3's 0.29 critic correlation; H6 review settlement beats single-judge MPT and CoMAS-style rewards on ground-truth held-out accuracy. Undecided: horizon H and normalisation of Z; lambda, delta, tau; short-branch vs episode-success target; peer-prediction estimator; first step is to measure the FLOP share of MPT's branch phase. Resources similar to MPT's reported setup (environment GPUs plus a 4-GPU RL node); not budgeted.",
+  "failure_conditions": [
+   "Within-state AUROC of forecasts for the winner-vs-runner-up comparison stays <= 0.6 and agreement with audited branch labels <= 60%: labels near random, method below MPT at matched FLOPs.",
+   "No audit rate rho reaches MPT's held-out reward with fewer FLOPs (H1 fails at every rho).",
+   "IPW variance at rho or eps <= 0.1 destabilises forecast training (calibration does not converge).",
+   "In irreversible mode the exploration cost (eps-allocated turns) exceeds the value of the saved rollouts.",
+   "Forecast inflation appears even with allocation-free forecasts (non-myopic manipulation through future labels), or forecasts are confounded by state features correlated with winning so IPW recalibration does not remove bias.",
+   "Review settlement is no more accurate than a single LLM judge, or reviewers converge to an uninformative / monocultural consensus despite spot checks.",
+   "MPT's branch phase turns out to be a small share of total training compute, removing the efficiency motivation."
+  ],
+  "scientific_potential": "Conditional, honest judgement: paper potential if within-state forecast resolution is adequate. If the core holds, it gives decentralized swarms a way to learn who should act without a simulator reset per label and without a verifier, and it answers a sharp question: can agents' own conditional forecasts replace executed counterfactuals for participation decisions (C3 says no for message-level credit; 2610.18614 shows outcome-grounded confidence is learnable but within-task discrimination is hard). Strongest grounds: the exact IPW properness identity (APSM; Chen et al. decision markets), documented misreporting when reports decide selection (ELF, APSM), MPT's own stated limitations and code costs, and the illustrative label-noise argument (ties and one-sample sign errors). Weakest link: forecast quality for winner-vs-runner-up comparisons at 2-8B scale; second weakest: the unverifiable review mode under monoculture, which should be framed as an extension. Relative to the strongest related work (APSM, decision-market learning, Vickrey societies, MPT) the remaining contribution is a substantive combination with operational claims (rollouts per contested turn from 1 to rho, restore-free and verifier-free modes, wake-up pairs) rather than a new theorem; it is enough for a paper only if H1 or H2 holds at least in audit mode. Research potential is judged separately from experimental completeness: no experiments have been run, and nothing here is a result."
+ }
+]

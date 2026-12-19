@@ -1,0 +1,107 @@
+\providecommand{\answerYes}[1][]{\textcolor{blue}{[Yes] #1}}
+\providecommand{\answerNo}[1][]{\textcolor{orange}{[No] #1}}
+\providecommand{\answerNA}[1][]{\textcolor{gray}{[NA] #1}}
+
+\section*{NeurIPS Paper Checklist}
+
+\begin{enumerate}
+
+\item {\bf Claims}
+\item[] Question: Do the main claims made in the abstract and introduction accurately reflect the paper's
+contributions and scope?
+\item[] Answer: \answerYes{}
+\item[] Justification: Every quantitative claim in the abstract is taken from Tables~\ref{tab:main},
+\ref{tab:long48}, \ref{tab:lowinit} and~\ref{tab:llm} and Figures~\ref{fig:scaling}--\ref{fig:llm}; the scope
+(tabular benchmark, small CPU-only language-model study) is stated in the abstract and \S\ref{sec:limits}.
+
+\item {\bf Limitations}
+\item[] Question: Does the paper discuss the limitations of the work performed by the authors?
+\item[] Answer: \answerYes{}
+\item[] Justification: \S\ref{sec:limits}, the scope remark after Theorem~\ref{thm:audit}, and the discussion
+of when Theorem~\ref{thm:vanish} applies.
+
+\item {\bf Theory assumptions and proofs}
+\item[] Question: For each theoretical result, does the paper provide the full set of assumptions and a complete
+(and correct) proof?
+\item[] Answer: \answerYes{}
+\item[] Justification: Assumptions are stated in each result; short proofs are inline and the allocation
+results are proved in Appendix~\ref{app:proofs}, which also checks the key quantities numerically.
+
+\item {\bf Experimental result reproducibility}
+\item[] Question: Does the paper fully disclose all the information needed to reproduce the main experimental
+results?
+\item[] Answer: \answerYes{}
+\item[] Justification: \S\ref{sec:setup}, Appendix~\ref{app:impl} and the released code, which contains one
+command per sweep and the scripts that produce every table and figure.
+
+\item {\bf Open access to data and code}
+\item[] Question: Does the paper provide open access to the data and code?
+\item[] Answer: \answerYes{}
+\item[] Justification: The benchmark is synthetic; code, configurations and all run logs will be released with
+the paper (and are provided to reviewers as supplementary material).
+
+\item {\bf Experimental setting/details}
+\item[] Question: Does the paper specify all the training and test details?
+\item[] Answer: \answerYes{}
+\item[] Justification: \S\ref{sec:setup} gives the environment, policies, optimiser, budgets and the
+learning-rate selection protocol; Appendix~\ref{app:impl} gives the remaining constants.
+
+\item {\bf Experiment statistical significance}
+\item[] Question: Does the paper report error bars suitably and correctly defined?
+\item[] Answer: \answerYes{}
+\item[] Justification: All tables and figures report $\pm1$ standard error over seeds (10 seeds for the main
+tabular results, 5 for secondary sweeps, 2--4 for language-model runs), as stated in each caption.
+
+\item {\bf Experiments compute resources}
+\item[] Question: Does the paper provide sufficient information on the computer resources needed?
+\item[] Answer: \answerYes{}
+\item[] Justification: Appendix~\ref{app:impl} (Compute) and the attempt counts in \S\ref{sec:scaling}.
+
+\item {\bf Code of ethics}
+\item[] Question: Does the research conform with the NeurIPS Code of Ethics?
+\item[] Answer: \answerYes{}
+\item[] Justification: The work uses a synthetic benchmark and a public open-weight model; no human subjects or
+personal data are involved.
+
+\item {\bf Broader impacts}
+\item[] Question: Does the paper discuss both potential positive and negative societal impacts?
+\item[] Answer: \answerYes{}
+\item[] Justification: Appendix~\ref{app:impact}.
+
+\item {\bf Safeguards}
+\item[] Question: Does the paper describe safeguards for responsible release of high-risk data or models?
+\item[] Answer: \answerNA{}
+\item[] Justification: We release no high-risk models or data; the trained adapters only fill a six-word claim
+template.
+
+\item {\bf Licenses for existing assets}
+\item[] Question: Are the creators or original owners of assets used in the paper properly credited and are the
+license and terms of use explicitly mentioned and properly respected?
+\item[] Answer: \answerYes{}
+\item[] Justification: We use Qwen2.5-0.5B-Instruct (Apache 2.0) and standard open-source libraries (PyTorch,
+Transformers, PEFT, NumPy), used under their licenses.
+
+\item {\bf New assets}
+\item[] Question: Are new assets introduced in the paper well documented?
+\item[] Answer: \answerYes{}
+\item[] Justification: The Route Relay benchmark and training code are documented in the release README.
+
+\item {\bf Crowdsourcing and research with human subjects}
+\item[] Question: For crowdsourcing experiments and research with human subjects, does the paper include the
+full text of instructions and details about compensation?
+\item[] Answer: \answerNA{}
+\item[] Justification: No human subjects.
+
+\item {\bf Institutional review board (IRB) approvals or equivalent}
+\item[] Question: Does the paper describe potential risks incurred by study participants and IRB approvals?
+\item[] Answer: \answerNA{}
+\item[] Justification: No human subjects.
+
+\item {\bf Declaration of LLM usage}
+\item[] Question: Does the paper describe the usage of LLMs if it is an important, original, or non-standard
+component of the core methods?
+\item[] Answer: \answerYes{}
+\item[] Justification: \S\ref{sec:llm} describes the language-model ad heads (model, adapters, prompt template,
+training signal) and Appendix~\ref{app:freetext} reports the failed free-text pilot.
+
+\end{enumerate}

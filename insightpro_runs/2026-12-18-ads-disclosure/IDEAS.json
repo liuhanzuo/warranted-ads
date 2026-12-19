@@ -1,0 +1,286 @@
+[
+ {
+  "title": "Ads as Elicited Control Variates: Counterfactually-Warranted Pre-Auction Announcements and Doubly Robust Credit for Mixed-Motive Market-Based Multi-Agent Post-Training",
+  "problem": "Core problem multi-agent-coordination-P0146 (15 papers): RL for LLM multi-agent collaboration struggles to get accurate, stable updates and to distinguish contributions. MPT (arXiv 2610.22322) answers with revenue-share bids as credit and costly counterfactual branches (two per contested turn in the released code), and assumes cooperative agents with no communication. In the semi-decentralized, mixed-motive setting (public channel, private information, local incentives, platform = rules + ledger), letting agents advertise intentions before each auction could transmit decision-relevant private information. In a bid-as-credit market, however, unregulated ads open deterrence (overclaim to win cheap) and an MPT-specific 'shill' channel: the previous actor earns a share of the next winner's bid, so it gains by inflating rivals' bids with ads it never acts on. Winner-only warrant or audit designs never check this. Cross-domain obstacle emergent-communication-P0008 (6 papers: reliable communication under private utilities), together with stackelberg-commitment-design-P0217/P0039 (over-reporting under limited verification; strategic forecasters whose reports change selection, with missing outcomes). Three obstacles: cheap talk under misalignment is unreliable; forecasts that steer allocation cannot be scored properly when only the chosen action's outcome is observed (Chen et al. 2014; 2212.00271), and in MPT losers' outcomes exist only on counterfactual branches; LLM value forecasts are inaccurate (C3 2603.06859: learned critic 0.29 vs 0.69 rank correlation for executed counterfactuals), so forecasts cannot safely substitute for branches.",
+  "mechanism": "Turn protocol (platform = rules + ledger). (1) Advertise: an ad = (intent, rationale, scalar forecast m_i of the team window value Y_i over H turns if i acts now); no ad, no bid. (2) Sealed bids on {0,.2,.4,.6,.8}; highest wins (MPT); runner-up ru = second-highest nonzero bid. (3) The winner acts; Y_w is read from the realized path. (4) Audit: z_ru ~ Bern(pi_ru), and for other non-winning posters z_j ~ Bern(pi_o); pi values are public per-role constants drawn after reports, independent of content. Audited agents act on a restored snapshot (with pi_ru = 1 this is exactly MPT's branch B). (5) Ledger: MPT bucket-brigade credit, plus a warranty W = kappa*[(f_ref - Y)^2 - (m - Y)^2]/pi for each resolved forecast (f_ref is a lagged public reference; skill-normalized so honest ads earn >= 0); optional DR pivot charge on the winner, (1-b_t)*X_ru, with X_ru = m_ru + (z_ru/pi_ru)(Y_ru - m_ru). Control-variate-only rule: ads enter learning and settlement only in forms whose expectation does not depend on them. Bid learning uses the DR margin Delta_hat = Y_w - X_ru on every contested turn (pairwise policy-gradient / margin-weighted BT with a KL anchor), so only a pi_ru fraction of turns needs branches. Action learning uses advantage c_t - (1-b_t)*m_w (own warranted forecast as an action-independent baseline). Ad tokens get policy gradient on U_i = lambda*team + (1-lambda)*income + bonus. Claims under A1 (counterfactual consistency), A2 (report-independent audits, pi > 0), A3 (reference independent of reports). P1 (adapted from APSM/Chen et al., not claimed as new): E[W] = kappa*[(f_ref-mu)^2 - (m-mu)^2], so truth is the unique best response and (m-mu)^2 <= G/kappa. P2: Delta_hat and the pivot charge are unbiased for any reports, so manipulated ads cannot bias learning or expected charges. P3 (variance identity): Var(X_ru|h) = sigma^2/pi + ((1-pi)/pi)(m-mu)^2, i.e. warranty loss = excess learning-signal variance x (1-pi)/pi; kappa proportional to (1-pi)/pi makes it a Pigouvian charge, and truthful ads are also the variance-optimal control variate. P4 (matched branch budget): DR on B/pi turns beats full branching on B turns iff E[d^2 g^2] < E[sigma_w^2 g^2] + Var(Delta g), with the sign independent of pi. P5: shill channel diagnostic (shill index). P3/P4 checked numerically (scripts/dr_variance_check.py). Borrowed insights: stackelberg-commitment-design-I0072 (spot checks) and paper 458550 (no penalty for truthful reporters); stackelberg-commitment-design-I0043 (proper scoring breaks under decision dependence); emergent-communication-I0037 and paper 451796 (manipulative messages under misalignment, giving the lambda sweep and the shill search); llm-strategic-negotiation-I0048 (counterfactual payoffs as deception audits); learning-auctions-pricing-I0414 (runner-up marginal payment, giving the pivot); cooperation-norms-I0112 (enforced contracts, giving the warranty); off-policy-evaluation-I0002 (propensity correction + outcome models / control variates) and conformal-prediction-I0157 (paper 204743: IPW/DR correction when predictions steer which outcomes are observed), giving forecasts as DR outcome models.",
+  "previous_work": [
+   {
+    "title": "Learning Self-Orchestration in Decentralized Agent Swarms (MPT)",
+    "url": "https://arxiv.org/abs/2610.22322",
+    "read_depth": "full local text (/scratch copy) + reading tool HTML chars 0-3000 and 9000-18000; code files auction.py, engine.py, chain_base.py, counterfactual_driver.py",
+    "source_location": "outside library (arXiv, Oct 2026)",
+    "overlap": "base mechanism: revenue-share bids, bucket-brigade credit, counterfactual Bradley-Terry bid learning with branches",
+    "difference": "no communication channel; cooperative; branches every contested turn; we add warranted ads, counterfactual audits of losers, DR margins with pi-fraction branching, own-forecast baselines, DR pivot, and a mixed-motive analysis"
+   },
+   {
+    "title": "Strategic Calibration in LLM Multi-Agent Systems: Audited Pivot Scoring for Truthful Elicitation (APSM)",
+    "url": "https://arxiv.org/abs/2610.33728",
+    "read_depth": "abstract + HTML chars 0-25500 via reading tool (intro, model, mechanism, theorem statement); appendix not read",
+    "source_location": "outside library (arXiv, 24 Oct 2026)",
+    "overlap": "same elicitation core: report-independent Bernoulli IPW audits of all candidates including unselected ones, Clarke pivot, normalized Brier, strict expected truthfulness under allocation dependence",
+    "difference": "APSM: platform Top-K allocation, static verifiable labels, inference-time, no RL. Ours: no platform allocation (peers' revenue-share bids), outcomes exist only on restored branches, shill channel, forecasts reused as DR control variates in RL post-training, variance identity and matched-budget compute saving"
+   },
+   {
+    "title": "Learning Which Evidence-Seeking Decisions Matter: Calibrated Counterfactual Replay for Language Agents (PCCC-RL)",
+    "url": "https://arxiv.org/abs/2606.05263",
+    "read_depth": "abstract via reading tool",
+    "source_location": "outside library (arXiv, Jun 2026; ACML 2026)",
+    "overlap": "predicts credit up front, replays a random subset of decisions on restored tool state, corrects the prediction with recorded selection probabilities (IPW/DR-style)",
+    "difference": "single agent with a non-strategic learned predictor; ours uses strategic agents' incentivized forecasts holding private information, with properness and the warranty-variance identity, in a multi-agent bid market"
+   },
+   {
+    "title": "Marginal-Contribution Policy Gradients under Filtered Feedback for Multi-Agent LLMs",
+    "url": "https://arxiv.org/abs/2604.22785",
+    "read_depth": "abstract via reading tool + WebSearch snippet of the DR appendix",
+    "source_location": "outside library (arXiv, 2026)",
+    "overlap": "multi-agent LLM credit when only the selected output is rewarded; winner-take-all biased; baselines ignoring the agent's own output; DR form with known propensities",
+    "difference": "router selection and non-strategic learned contributions; ours has no router, elicits outcome models from strategic agents, and analyses manipulation in a bid-as-credit market"
+   },
+   {
+    "title": "The Trace Is the State: Exact Credit Assignment for LLM Agent Teams (C3)",
+    "url": "https://arxiv.org/abs/2603.06859",
+    "read_depth": "abstract via reading tool",
+    "source_location": "outside library (arXiv, 2026)",
+    "overlap": "executed counterfactual rollouts for multi-agent LLM credit; shows learned critics are poor (0.29 vs 0.69 rank correlation)",
+    "difference": "cooperative, rollouts at every credited decision; ours uses forecasts only as control variates (unbiased even when inaccurate) to cut rollouts; C3's critic result is our main risk"
+   },
+   {
+    "title": "Decision Market Based Learning For Multi-agent Contextual Bandit Problems",
+    "url": "https://arxiv.org/abs/2212.00271",
+    "read_depth": "reading tool HTML chars 0-5000 and 15000-27000 (sec 3.3)",
+    "source_location": "outside library (arXiv, 2022)",
+    "overlap": "decision scoring (proper score / decision probability) in multi-agent learning",
+    "difference": "requires full-support stochastic decisions and shows manipulation under deterministic rules; ours keeps a deterministic auction and randomizes counterfactual audits instead"
+   },
+   {
+    "title": "How the Audit Rule Shapes Faithful Factor Explanations in LLMs",
+    "url": "https://arxiv.org/abs/2610.01514",
+    "read_depth": "abstract + HTML chars 2469-8469 via reading tool",
+    "source_location": "outside library (arXiv, Oct 2026)",
+    "overlap": "counterfactual audits + proper scoring of LLM self-reports; report-independent audit selection avoids suppression",
+    "difference": "single model's factor explanations; no market, allocation, multi-agent training, or learning-signal reuse"
+   },
+   {
+    "title": "Truthful in Price, Grounded in Words: Proof-Carrying Context Auctions for LLM Advertising (PCCA)",
+    "url": "https://arxiv.org/abs/2612.12337",
+    "read_depth": "HTML chars 531-7531 via reading tool",
+    "source_location": "outside library (arXiv, Dec 2026)",
+    "overlap": "verification of ad claims in LLM ad auctions; random audits",
+    "difference": "audits accepted (winning) claims only, so the shill channel stays open; static, not learned agents; no credit use"
+   },
+   {
+    "title": "Strategic Exploitation in LLM Agent Markets: A Simulation Framework for E-Commerce Trust (TruthMarketTwin)",
+    "url": "https://arxiv.org/abs/2605.10059",
+    "read_depth": "abstract + HTML chars 3243-9243 via reading tool",
+    "source_location": "outside library (arXiv, 2026)",
+    "overlap": "announcements vs escrow-backed warrants among LLM agents",
+    "difference": "prompted agents in e-commerce, warrants on accepted trades; no counterfactual verification of losers, no RL, no bid-as-credit"
+   },
+   {
+    "title": "Truthful Reporting of Competence with Minimal Verification",
+    "url": "https://arxiv.org/abs/2602.14076",
+    "paper_id": "458550",
+    "read_depth": "InsightPro card + abstract + HTML chars 0-5000 via reading tool",
+    "source_location": "InsightPro library (paper 458550; member of stackelberg-commitment-design-I0072 family) and arXiv",
+    "overlap": "truthful self-reports with minimal verification; truthful reporters never penalized",
+    "difference": "single-shot competence reporting without allocation-coupled counterfactual outcomes or learning-signal reuse; inspired our skill normalization"
+   },
+   {
+    "title": "Emergent Communication through Negotiation",
+    "url": "https://arxiv.org/abs/1804.03980",
+    "paper_id": "247186",
+    "read_depth": "InsightPro card only",
+    "source_location": "InsightPro library (emergent-communication-P0008 member)",
+    "overlap": "cheap talk between learning agents fails for self-interested agents",
+    "difference": "no mechanism for credibility; no auction or credit"
+   },
+   {
+    "title": "Emergent Communication under Competition",
+    "url": "https://arxiv.org/abs/2101.10276",
+    "paper_id": "451796",
+    "read_depth": "InsightPro card only",
+    "source_location": "InsightPro library (emergent-communication-I0037 / P0008)",
+    "overlap": "information transmitted falls with interest misalignment",
+    "difference": "diagnosis only; we add warranties and the market-specific shill channel"
+   },
+   {
+    "title": "Counterfactual Online Conformal Prediction Under Adaptive Logging",
+    "url": "https://insightpro-api.einsia.ai/api/v1/papers/204743",
+    "paper_id": "204743",
+    "read_depth": "InsightPro card only",
+    "source_location": "InsightPro library (conformal-prediction-I0157)",
+    "overlap": "IPW and DR correction when predictions steer which outcomes are observed",
+    "difference": "non-strategic predictors, conformal coverage; we use strategic agents' forecasts as DR outcome models in multi-agent RL"
+   }
+  ],
+  "novelty_check": {
+   "search_queries": [
+    "Opening survey: arXiv API 'cheap talk LLM agents', 'auction multi-agent LLM coordination'; Crossref/DataCite cheap talk RL; WebSearch LLM pre-auction announcements, MPT/Economy of Minds follow-ups, mixed-motive benchmarks; OpenAlex and S2 (429)",
+    "InsightPro: domains x2; semantic queries for unreliable messages, proper scoring under decision dependence, ex-post verification, intention sharing, outcome-conditional contracts, core-contribution check, and revised-core check (DR with strategic predictors)",
+    "Cross-check: arXiv HTML 'multi-agent LLM reinforcement learning credit assignment', 'counterfactual credit assignment multi-agent LLM', 'decision scoring rule', 'decision markets', 'proper scoring rule multi-agent reinforcement learning', 'cheap talk auction'; search.arxiv.org citers of Emergent Communication under Competition / through Negotiation / MPT / Economy of Minds; WebSearch audited advertising warrants; Crossref Chen et al. 2014, XCS",
+    "Final search, first pass F1-F10: arXiv HTML 'audit proper scoring rule agents', 'shill bidding learning agents', 'decision market LLM'; WebSearch decision markets with simulated unchosen actions; Crossref warranties/costly verification; OpenAlex queue (429)",
+    "Final search, continued F11-F12 and R1-R14: arXiv API 'abs:\"proper scoring\" AND abs:audit' (found APSM), 'doubly robust' with credit assignment / multi-agent / strategic / LLM RL / mechanism design / truthful, 'proper scoring' AND 'control variate', prediction-powered + incentive/strategic, 'active statistical inference'; search.arxiv.org 'Audited Pivot Scoring', 'Calibrated Counterfactual Replay', 'Marginal-Contribution Policy Gradients'; WebSearch strategic forecasts as control variates, self-reported value predictions replacing counterfactual rollouts"
+   ],
+   "closest_work": "APSM (arXiv 2610.33728, 24 Oct 2026) for the elicitation layer; PCCC-RL (2606.05263) and Marginal-Contribution PG (2604.22785) for DR/IPW-corrected predicted credit with non-strategic predictors; MPT (2610.22322) as the base setting.",
+   "already_done_test": "Done: IPW-audited proper scoring + Clarke pivot under allocation dependence with report-independent audits (APSM); DR/IPW correction of predicted counterfactual credit with random replay subsets (PCCC-RL, single agent); DR contribution signals under routing (2604.22785); warrants and audits of accepted claims in ad and agent markets (PCCA, TruthMarketTwin, Audited Auctions); decision scoring with stochastic decisions (2212.00271). Not found: strategic agents' warranted forecasts used as DR control variates for bid and credit learning in multi-agent LLM post-training; the warranty-loss = excess-variance identity; counterfactual-branch audits of losing announcements in a decentralized revenue-share bid market; the predecessor shill channel.",
+   "remaining_contribution": "(1) Control-variate-only design principle for self-interested agents' talk: ads can raise variance but never bias learning signals or expected pivot charges. (2) Variance identity making the warranty a Pigouvian charge on learning-signal variance, so truthful = variance-optimal, plus a matched-budget dominance condition showing when elicited forecasts save counterfactual branches. (3) Extension of audited elicitation to counterfactual outcomes in sequential restorable environments within a decentralized bid-as-credit market. (4) Diagnosis of deterrence and shill channels, with measurable indices separating manipulation, babbling and informative-cycle hypotheses.",
+   "unresolved_risks": "Propositions are elementary, so value rests on experiments. LLM forecasts may be too inaccurate (C3) for DR to beat branching. A platform critic may match agent forecasts, removing the need for incentives. Counterfactual consistency may fail with non-deterministic tools or imperfect memory restoration. kappa may induce forecast-fulfilling (performative) behaviour. Concurrent work indexed only in OpenAlex/Semantic Scholar was not checked (both returned 429 all run). APSM's appendix and 2604.22785's DR appendix were not read in full (PDF tools unavailable).",
+   "final_search": [
+    {
+     "query_group": "Counterfactual/IPW audits with proper scoring under allocation dependence (first-pass core)",
+     "source": "arXiv HTML search; arXiv API",
+     "sort": "date",
+     "candidates": "2610.01514; 2610.33728 APSM; 2608.20938",
+     "judgment": "APSM already does the first-pass core; adopted and credited; core revised"
+    },
+    {
+     "query_group": "Decision markets with deterministic rules / simulated unchosen actions",
+     "source": "WebSearch; arXiv HTML",
+     "sort": "relevance / date",
+     "candidates": "Chen et al. 2011/2014; Othman & Sandholm 2010; 2303.10857; 2212.00271",
+     "judgment": "standard fixes are stochastic decisions or proxies; counterfactual-branch audits not found outside APSM-style static audits"
+    },
+    {
+     "query_group": "Warrants/penalties for LLM agent claims; economics of warranties and costly verification",
+     "source": "WebSearch; Crossref; DataCite",
+     "sort": "relevance",
+     "candidates": "2605.10059; 2607.28330; 2512.00513; 2503.22726; Grossman 1981; Milgrom & Roberts 1986; Ben-Porath et al. 2014",
+     "judgment": "accepted-claim warranties only; no losing-claim verification or learning-signal reuse"
+    },
+    {
+     "query_group": "Shill / pre-play communication in learned auctions",
+     "source": "arXiv HTML; arXiv API",
+     "sort": "date",
+     "candidates": "no results x4; 2606.01250; 2603.17733 (theory)",
+     "judgment": "not found (0 hits are not evidence)"
+    },
+    {
+     "query_group": "Doubly robust / control variates in multi-agent and LLM credit assignment",
+     "source": "arXiv API; WebSearch; search.arxiv.org",
+     "sort": "date",
+     "candidates": "2606.05263 PCCC-RL; 2604.22785; 2603.06859 C3; 2612.10834 CoMO; 2611.30951 (irrelevant)",
+     "judgment": "DR-corrected predicted credit exists for non-strategic predictors; strategic/incentivized predictors not found; claim narrowed accordingly"
+    },
+    {
+     "query_group": "Elicitation x doubly robust / control variates / prediction-powered inference with strategic predictors",
+     "source": "arXiv API; WebSearch; InsightPro semantic",
+     "sort": "date / relevance",
+     "candidates": "0-hit queries; 2603.27049 Incentive Collapse; 2603.27414 MultiPPI; Witkowski 2101.01816; 2510.21335; library conformal-prediction-I0116/I0118/I0097/I0144, stackelberg-commitment-design-P0039",
+     "judgment": "halves exist (incentives + IPW inference for effort; PPI with non-strategic predictors); combination not found"
+    },
+    {
+     "query_group": "Market-based RL lineage",
+     "source": "arXiv API; Crossref; arXiv HTML",
+     "sort": "date / relevance",
+     "candidates": "Market-Based RL in POMDPs (2001); Baum 1999; XCS Wilson 1995; MPT; EoM 2606.02859; 2610.22201",
+     "judgment": "non-strategic accuracy fitness (XCS) is a precedent; no strategic announcements"
+    },
+    {
+     "query_group": "OpenAlex coverage of journals and other fields",
+     "source": "OpenAlex (background retry queue)",
+     "sort": "relevance",
+     "candidates": "none (HTTP 429 on every attempt)",
+     "judgment": "NOT checked; recorded as a gap, not as 'no overlap'"
+    }
+   ],
+   "closest_outside_library": "APSM, arXiv 2610.33728, 'Strategic Calibration in LLM Multi-Agent Systems: Audited Pivot Scoring for Truthful Elicitation' (24 Oct 2026). Overlap: report-independent IPW audits of all candidates including unselected ones, Clarke pivot, normalized Brier, strict expected truthfulness when reports affect selection. Difference: APSM uses a platform Top-K allocation with static verifiable labels at inference time; ours has no platform allocation (peers' revenue-share bids), outcomes only on restored counterfactual branches, an MPT-specific shill channel, and reuse of warranted forecasts as DR control variates in RL post-training with a variance identity and branch savings. On the estimator side, PCCC-RL 2606.05263 (Jun 2026) is closest: DR/IPW-corrected predicted credit from a non-strategic learned predictor.",
+   "library_web_crosscheck": [
+    {
+     "item": "multi-agent-coordination-P0146 (core problem)",
+     "library_says": "multi-agent LLM RL credit is inaccurate and unstable; contributions hard to separate (15 papers)",
+     "web_found": "MPT 2610.22322 (Oct 2026); CCPO 2603.21563 (Mar 2026); COSAC 2604.17693 (Apr 2026); C3 2603.06859 (2026); PCCC-RL 2606.05263 (Jun 2026); 2604.22785 (2026); CoMO 2612.10834 (Dec 2026)",
+     "agree": "partly",
+     "what_changed": "substantial cooperative progress in 2026, mostly via executed counterfactuals; mixed-motive and strategic-signal versions remain open; C3/PCCC-RL/CoMO became baselines"
+    },
+    {
+     "item": "emergent-communication-P0008 (obstacle)",
+     "library_says": "agents with private utilities struggle to communicate reliably (6 papers)",
+     "web_found": "2604.04782 Cheap Talk, Empty Promise (2026, ~56.6% deviation); 2607.05132 When Agents Lie (2026); 2602.12035 Calvano et al. (Feb 2026, RL produces informative cycles)",
+     "agree": "mostly",
+     "what_changed": "Calvano qualifies it; H1 now tests manipulation vs informative cycles"
+    },
+    {
+     "item": "stackelberg-commitment-design-I0072 (spot checks)",
+     "library_says": "verifying a random subset makes truthful reporting a best response (26 papers)",
+     "web_found": "Meir et al. 2602.14076 (AAMAS 2026); APSM 2610.33728 (Oct 2026); PCCA 2612.12337 (Dec 2026)",
+     "agree": "yes",
+     "what_changed": "APSM already applies random IPW audits to LLM multi-agent selection, so audits are adopted, not claimed"
+    },
+    {
+     "item": "stackelberg-commitment-design-I0043 (proper scoring and causal conditions)",
+     "library_says": "proper scoring guarantees truthful forecasts only under isolation/independence conditions (7 papers)",
+     "web_found": "Chen et al. TEAC 2014 (10.1145/2556271); Wang & Pfeiffer 2212.00271 (2022); 2303.10857 (2023); 2510.21335 (2025, performative)",
+     "agree": "yes",
+     "what_changed": "confirmed the decision-dependence obstacle; added the performative-prediction risk"
+    },
+    {
+     "item": "emergent-communication-I0037 + paper 451796",
+     "library_says": "messages become manipulation tools as interests diverge",
+     "web_found": "2602.12035 (2026) informative cycles; 2511.19405 Advantage Alignment (RL LLMs turn opportunistic)",
+     "agree": "partly",
+     "what_changed": "competing hypothesis added to H1; Advantage Alignment as optional baseline"
+    },
+    {
+     "item": "learning-auctions-pricing-I0414 (runner-up marginal payment)",
+     "library_says": "pay marginal value over runner-up (paper 205969)",
+     "web_found": "2610.22201 credit-conserving Vickrey (Oct 2026); 2610.20587 (2026); APSM Clarke pivot (Oct 2026)",
+     "agree": "yes",
+     "what_changed": "pivot made DR so the runner-up cannot move the winner's expected charge"
+    },
+    {
+     "item": "llm-strategic-negotiation-I0048 (CTRL-D)",
+     "library_says": "counterfactual payoffs expose deception (paper 235421)",
+     "web_found": "2610.01514 counterfactual audits of LLM self-reports (Oct 2026)",
+     "agree": "yes",
+     "what_changed": "counterfactual branch used as an audit with report-independent selection"
+    },
+    {
+     "item": "cooperation-norms-I0112 (contracts)",
+     "library_says": "contracts/mediation work when enforced (CoopEval, Shapley-Coop paper 189137)",
+     "web_found": "2208.10469 Formal Contracts in MARL (2022); CoopEval 2604.15267 (2026)",
+     "agree": "yes",
+     "what_changed": "warranty framed as ledger-enforced contract"
+    },
+    {
+     "item": "off-policy-evaluation-I0002 (DR / control variates)",
+     "library_says": "propensity correction + outcome models reduce variance; optimized control variates (45 papers)",
+     "web_found": "PCCC-RL 2606.05263 (Jun 2026); 2604.22785 (2026) apply DR to LLM credit",
+     "agree": "yes",
+     "what_changed": "DR for LLM credit already exists with learned predictors; our increment narrowed to strategic, incentivized predictors and the alignment identity"
+    },
+    {
+     "item": "conformal-prediction-I0157 (paper 204743)",
+     "library_says": "IPW/DR calibration corrects bias when predictions steer which outcomes are observed",
+     "web_found": "APSM 2610.33728 (IPW audits under selection, Oct 2026)",
+     "agree": "yes",
+     "what_changed": "supported reuse of audited outcomes for unbiased estimation, not only for scoring"
+    },
+    {
+     "item": "neighbour papers 247186 / 451796 / 458550",
+     "library_says": "cheap talk fails under self-interest; truthful competence with minimal verification",
+     "web_found": "search.arxiv.org citers: 2602.12035, 2511.19405, 2406.18872 (for 451796); no LLM-market follow-up for 247186; citing() for 458550 failed (429), 0 arXiv full-text citers",
+     "agree": "yes",
+     "what_changed": "no follow-up adds announcements to LLM agent markets; citers of 458550 outside arXiv not checked"
+    },
+    {
+     "item": "conformal-prediction-I0116 / I0118 and stackelberg-commitment-design-P0039 (revised-core library check)",
+     "library_says": "non-strategic predictions as outcome models with label correction; self-interested forecasters with missing outcomes",
+     "web_found": "2603.27049 Incentive Collapse (ICML 2026): incentives + active statistical inference for human effort",
+     "agree": "yes",
+     "what_changed": "halves exist on both sides; combination (strategic forecasts as control variates) not found"
+    }
+   ]
+  },
+  "experiment": "Stage 0 (CPU): synthetic estimator study of P2-P4 (toy check in scripts/dr_variance_check.py). Stage 1 (submitted training job, small LLMs): restorable relay-crafting task with 3 roles and private recipe/inventory knowledge. Stage 2: MPT deep-research setting with private corpus shards or tools per agent; local incentives via lambda and role bonuses. Arms: A0 MPT; A1 + cheap talk; A2 + winner-only warranty; A3 + counterfactual warranty (pi_ru = 1, APSM-style adapted); A4 = A3 + DR margins at pi_ru < 1 + own-forecast baselines (main); A5 = A4 + DR pivot charge (lambda < 1); A6 platform-critic DR; A7 PCCC-RL-style learned-predictor DR; A8 COSAC/CCPO/CoMO at lambda = 1; A9 Advantage Alignment (optional). Sweeps: lambda in {1, 0.5, 0}, pi_ru in {0.25, 0.5, 1}, pi_o in {0.05, 0.1}, kappa proportional to (1-pi)/pi vs constant. Predictions: H1 shill/deterrence indices and forecast MSE rise as lambda falls (vs informative cycles); H2 winner-only warranties leave the shill index elevated; H3 adversarial ads leave the mean of Delta_hat unchanged and raise its variance as predicted; H4 excess variance linear in audited MSE with slope (1-pi)/pi; H5 at matched branch FLOPs DR matches or beats full branching exactly when the P4 condition holds; H6 agent-forecast DR beats platform-critic DR only with decision-relevant private information; H7 warranted ads reduce allocation regret and raise task reward. Metrics: task reward, allocation regret on audited pairs, forecast MSE/ECE, shill and deterrence indices, mean/variance of Delta_hat with a pi = 1 bias-check subset, both sides of the P4 inequality, action-gradient variance, branch FLOPs.",
+  "failure_conditions": [
+   "Unwarranted ads stay calibrated and harmless at every lambda (H1 null): the incentive layer is unnecessary.",
+   "LLM forecasts are too inaccurate (C3-like): the P4 condition fails at every pi and DR costs more than branching.",
+   "Platform-critic DR matches agent-forecast DR (A6 ~ A4): incentivized elicitation adds nothing beyond PCCC-RL-style DR.",
+   "Counterfactual consistency fails (non-deterministic tools, imperfect memory restoration), biasing warranties and DR margins.",
+   "The kappa needed for near-truthfulness induces forecast-fulfilling or sandbagging actions, or the 1/pi warranty variance destabilizes ad learning.",
+   "Manipulating peers' inference-time bids or collusive bid rotation via ads stays profitable at affordable kappa.",
+   "Winner-only warranties match counterfactual ones on the shill index (no shill effect at feasible scale)."
+  ],
+  "scientific_potential": "Conditional paper potential. If H5/H6 show real variance or compute gains, the work yields a general principle for using self-interested agents' talk in learning systems (use it only as a control variate and price the variance it adds), plus a concrete way to turn private information into fewer counterfactual rollouts in MPT-style post-training. This addresses P0146 under mixed motives and MPT's stated cost limitation. The shill/deterrence diagnosis adds a market-design result specific to bid-as-credit economies. Weak points: elementary propositions, dependence on forecast accuracy, possible small shill effects; if only the diagnosis holds, the result is workshop-level."
+ }
+]

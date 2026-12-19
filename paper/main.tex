@@ -1,0 +1,441 @@
+\documentclass{article}
+% NeurIPS 2025 style (anonymous submission mode); replace with the current year's style file before submitting.
+\usepackage{neurips_2025}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{multirow}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Cl}{\mathcal{C}}
+
+\title{Warranted Ads: Credible Communication for\\Market-Based Multi-Agent Credit Assignment}
+\author{Anonymous authors}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Market-based post-training assigns credit in multi-agent systems by letting agents bid for the right to act
+and pass value back along a bucket brigade. Such markets allocate turns, but they give agents no channel for
+coordinating \emph{before} acting, for example agreeing on a plan that matches the team's private skills. We
+study what happens when agents can advertise their competence ahead of a collective decision, and we identify
+two ways communication breaks. Under self-interested (local-credit) training, ads inflate, because an agent
+profits from decisions that need it. Under cooperative (team-reward) training, the gradient that reaches any
+single agent's message vanishes exponentially in the number of agents, because one claim rarely changes the
+decision. Difference rewards inherit the same problem. We propose \emph{warranted ads}: each claim is settled
+with a centered proper scoring rule, on the agent's real outcome or, with probability $q$, on a counterfactual
+audit attempt. We show three things. Actor-only warranties cannot deter decision steering. Audited warranties
+that settle every claim make truthful claims a Bayes--Nash equilibrium of the claim stage once the stake, times the squared claim
+resolution, outweighs what a misreport can gain, independently of the number of agents and of $q$. Settling warranties inside the
+action signal induces sandbagging. Bid bonds play the matching role for turn allocation: they restore sorting by
+ability when share bids pool. In a route-coordination benchmark with 3 to 48 learning agents (more than 9{,}000
+training runs), audited warranted ads capture 96--101\% of the oracle's coordination value up to 24 agents,
+and 96--99\% at 48 agents given a three times longer budget.
+From 24 agents on, team-signal and difference-reward training capture none, from uniform or low initial claims. Starting from honest policies,
+self-interested training erodes honesty under cheap talk, while warranties preserve it. The stake needed against
+private benefits grows linearly with the benefit, as the theory predicts. With language-model ad heads (LoRA on
+a 0.5B model), audited warranties raise the share of optimal plans from 56\% to 97\% within 300 updates, while
+cheap ads reach 71--73\%.
+\end{abstract}
+
+% ------------------------------------------------------------------------------------------------
+\section{Introduction}
+
+Systems of LLM agents increasingly divide a task among specialists: a planner, tool users, verifiers, and
+domain experts. Training such systems end to end raises a credit-assignment problem. Market-based
+post-training \citep[MPT;][]{mpt2026} solves part of it with an economy. At each turn, agents place sealed
+bids for the right to act. The winner pays a share of its future value to its predecessor, so value flows
+backward along a bucket brigade \citep{holland1985,baum1999}. Each agent is trained on its local credit, and
+the bids are trained to predict who should act. Related work runs LLM workflows as sequential auctions among
+profit-seeking agents \citep{gemp2026auctions}.
+
+These markets coordinate \emph{who acts next}. They do not coordinate \emph{what the team should do}. Many
+multi-agent tasks contain a collective decision that must be made before anyone acts: which plan to follow,
+which route through a tool graph to take, or which sub-team to call. The right choice depends on information
+held privately by the agents, namely what each of them is good at. The natural remedy is communication: each
+agent advertises its competence, and the decision aggregates the ads. This paper asks when such ads are
+credible and learnable, and how to make them so.
+
+\paragraph{Two failure modes.} \emph{Self-interest.} When agents are trained on their own credit, as in a
+marketplace of separately owned agents or in MPT's local action signal, an ad is cheap talk. Bucket-brigade
+credit rewards acting, so every agent prefers decisions that need it, inflates its claims, and the ads lose their
+information \citep{crawford1982,cao2018emergent}. \emph{Vanishing communication credit.} Training every agent on
+the team return fixes incentives, but not the learning signal: when every agent claims the top level with
+probability at least $\mu$, the probability that agent $i$'s claim changes the decision is at most $K(1-\mu)^{N-1}$, and the gradient of its message policy decays with
+it. Difference rewards \citep{wolpert2001} and counterfactual baselines \citep{foerster2018coma} remove variance
+but not this decay, because they measure the same rare pivotality.
+
+\paragraph{Warranted ads.} We borrow a remedy from markets for quality: warranties \citep{grossman1981}. A claim
+``I succeed at skill $k$ with probability $\hat c$'' is settled with a centered proper scoring rule
+\citep{brier1950,gneiting2007}. Settlement uses the outcome of the agent's own attempt if it acts on $k$.
+Otherwise, with probability $q$, it uses an audit: a counterfactual attempt by the claimant, which a training
+platform that can reset the environment is able to roll out. Two design details turn out to be decisive, and both have clean theory. First,
+\emph{whoever benefits must be scored}: settling only the actor's claims (actor-only warranties) cannot deter
+an agent from inflating a claim it never has to honour (Proposition~\ref{thm:actor}). Second, warranties must
+train only the ad (and bid) heads. If the payment enters the action signal, an agent that claimed low is paid
+for failing (Proposition~\ref{prop:sandbag}).
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item A model of market-based credit assignment with a pre-decision communication stage, and an analysis of its
+two failure modes: inflation under local credit, and exponentially vanishing message credit under team and
+difference rewards (Theorem~\ref{thm:vanish}).
+\item Warranted ads with counterfactual audits. Adapting decision scoring rules, full settlement makes truthful
+claims a Bayes--Nash equilibrium whenever $\kappa\varepsilon^2$ exceeds what a misreport can gain, for any number
+of agents and audit rate (Theorem~\ref{thm:audit}). Actor-only settlement fails (Proposition~\ref{thm:actor}),
+payments in the action signal cause sandbagging (Proposition~\ref{prop:sandbag}), and bid bonds restore
+ability-sorting in share auctions that would otherwise pool (Propositions~\ref{prop:pool} and~\ref{prop:bond}).
+\item A controlled study with more than 9{,}000 training runs, from 3 to 48 agents, under cooperative and
+self-interested training: learning from scratch, drift from honest initialisations, explicit private benefits,
+a fully local market and ablations. With language-model ad heads, audited warranties teach the model to report its
+private competence, where cheap ads learn slowly or not at all.
+\end{itemize}
+
+% ------------------------------------------------------------------------------------------------
+\section{Model}
+\label{sec:model}
+
+\paragraph{Market-based credit assignment.} $N$ agents interact over turns $t=1,\dots,T$. At each turn, every
+agent submits a sealed share bid $b_{i,t}\in\mathcal{B}=\{0,0.2,\dots,\bar b\}$, where $0$ means pass. The
+highest bidder $w_t$ acts, and ties are broken uniformly at random. If all agents pass, a uniformly random
+agent acts at the floor share. With rewards $r_t$ and the winner's share $b_t$, the bucket brigade defines
+\begin{equation}
+v_t=r_t+b_{t+1}v_{t+1},\qquad \mathrm{credit}_t=(1-b_t)\,v_t-\rho ,
+\end{equation}
+where $\rho>0$ is a participation rent: the winner keeps $(1-b_t)$ of the value it creates or receives and
+passes $b_t v_t$ upstream, as in MPT \citep{mpt2026}.
+
+\paragraph{Ads and the collective decision.} Before the first turn, the team chooses a decision
+$d\in\mathcal{D}$. In our benchmark $d$ is a route, a sequence of skills. Agent $i$ privately knows its
+competence $p_{ik}$ on each skill $k$. It posts claims $\hat c_{ik}\in\Cl=\{0,\varepsilon,\dots,1\}$, and the
+platform selects
+\begin{equation}
+d(\hat c)=\arg\max_{d\in\mathcal{D}}\ \sum_{k\in d}\max_j \hat c_{jk}. \label{eq:agg}
+\end{equation}
+The max-aggregation in \eqref{eq:agg} is what a router would do if it trusted the claims: it assumes the best
+claimant of each skill will act on it, so truthful, believed ads yield the oracle route.
+
+\paragraph{Warranties.} A claim $(i,k)$ is settled with the centered Brier score
+\begin{equation}
+S(\hat c,y)=\kappa\big[(c_0-y)^2-(\hat c-y)^2\big], \label{eq:score}
+\end{equation}
+where $y\in\{0,1\}$ is the outcome of an attempt on $k$ by agent $i$, $c_0$ is a platform baseline, and
+$\kappa>0$ is the stake. \emph{Actor-only} settlement scores only the agent that attempts a skill, on its real
+outcome. \emph{Audited} settlement also scores every other agent, each with probability $q$, on a
+counterfactual attempt, and scales the payment by $1/q$. Its \emph{route-scoped} version settles only claims
+about skills on the chosen route; its \emph{full} version also settles, in the same way, claims about skills
+that were not attempted, so every claim is settled in expectation in every episode. Full settlement costs more
+audits but, as \S\ref{sec:theory} shows, its incentives do not depend on the decision when each skill is
+attempted once.
+
+\paragraph{Training signals.} Each agent has three heads: an ad head, a bid head and an action head. Agent
+$i$'s ad head is trained on
+\begin{equation}
+U_i=\lambda\,G+(1-\lambda)\,X_i,\qquad X_i=\textstyle\sum_t \mathrm{credit}_{i,t}+\text{warranty}_i+\text{private benefit}_i ,
+\end{equation}
+where $G=\sum_t r_t$ is the team return. $\lambda=1$ is cooperative training; $\lambda=0$ is the
+self-interested regime, which arises when agents are owned by different parties or when a designer wants purely
+local signals. We treat $\lambda$ as a design knob, not as an assumption about agent nature. Action heads are trained on per-turn local credit, as in MPT. Bid heads are
+trained either on $G$ (MPT-style) or on $X_i$ (a fully local market, \S\ref{sec:localmkt}).
+
+% ------------------------------------------------------------------------------------------------
+\section{Theory}
+\label{sec:theory}
+Proofs not given inline are in Appendix~\ref{app:proofs}.
+
+\subsection{Allocation: when do share bids sort by ability?}
+
+Consider a contested turn whose winner succeeds with private probability $p$, earns $R$ on success, and
+receives $\beta\ge0$ regardless; under the bucket brigade $\beta=b_{t+1}v_{t+1}$, since a failed actor still
+collects the pass-back from its successor. With bids trained on local credit, the winner's surplus at share
+$b$ is $(1-b)(pR+\beta)-\rho$. If $(1-\bar b)\beta\ge\rho$, winning pays at every share up to the cap
+$\bar b$, so every type bids $\bar b$ and the allocation is uniformly random (Proposition~\ref{prop:pool},
+Appendix~\ref{app:proofs}); with $\rho=0.05$ and $\bar b=0.8$ this happens once the expected pass-back exceeds
+$0.25$. A \emph{bid bond}, which makes a failed winner forfeit $\kappa_b$ times the share it pays, makes the
+optimal bid strictly increasing in $p$ for every $\kappa_b>0$ and restores sorting up to a threshold that rises
+towards $1$ with $\kappa_b$ (Proposition~\ref{prop:bond}).
+
+\subsection{Communication: when are ads credible and learnable?}
+
+\begin{lemma}[centered proper score]\label{lem:proper}
+$\E_{y\sim\mathrm{Bern}(p)}S(\hat c,y)=\kappa[(c_0-p)^2-(\hat c-p)^2]$. It is uniquely maximised at $\hat c=p$
+and is non-negative there. A misreport by $\delta$ costs exactly $\kappa\delta^2$ in expectation.
+\end{lemma}
+\begin{proof}
+$\E(x-y)^2=(x-p)^2+p(1-p)$ for any constant $x$; the variance terms cancel in the difference.
+\end{proof}
+
+\begin{proposition}[actor-only warranties do not deter steering]\label{thm:actor}
+Suppose inflating $\hat c_{ik}$ by $\delta$ moves the decision from $d$ to $d'\ni k$, under which agent $i$
+attempts $k$ with probability $\pi$, and raises $i$'s expected payoff before the misreport penalty ($X_i$ plus
+the scores its claims would earn if truthful) by $\Delta>0$. Under actor-only settlement, truthful reporting is not a best
+response unless $\kappa\pi\delta^2\ge\Delta$; if $\pi=0$, it is not a best response for any $\kappa$.
+\end{proposition}
+\begin{proof}
+Under actor-only settlement the inflated claim is scored only when $i$ attempts $k$, so by
+Lemma~\ref{lem:proper} the misreport costs $\kappa\pi\delta^2$ in expectation and gains $\Delta$.
+\end{proof}
+The deterrent scales with $\pi$, which is small when another agent usually acts on $k$. Any decision-dependent benefit creates such a motive: a ``pet'' decision, a side payment, a preferred tool, or
+the settlement rule itself. Under the centered score, an agent that acts on a skill it lacks is paid
+$\kappa(c_0-p)^2$ in expectation, so actor-only settlement rewards steering towards routes on which one acts
+without a key (\S\ref{sec:scaling}).
+
+The next result adapts two facts about scoring rules for decisions: every forecast must be scored with
+positive probability and reweighted by its inverse \citep{othman2010decision,chen2014eliciting}, and an expert
+with a stake in the decision is truthful once the score's stake dominates it
+\citep{boutilier2012eliciting,oesterheld2020decision}. Audits supply the counterfactual outcomes.
+
+\begin{theorem}[full audited warranties make truth-telling an equilibrium]\label{thm:audit}
+Suppose each skill is attempted at most once per episode, as in relay, and every success probability $p_{ik}$
+lies on the claim grid $\Cl$. Under full audited settlement with any
+$q\in(0,1]$, the expected warranty payment for claim $(i,k)$ is $\kappa[(c_0-p_{ik})^2-(\hat c_{ik}-p_{ik})^2]$,
+whatever the decision. Let $\bar\Delta$ bound the change in agent $i$'s expected non-warranty payoff $X_i$
+(credit plus private benefits) that any change of its claims can cause, through the decision or through the
+others' downstream bids, with the others' strategies fixed. Then truthful claims form a Bayes--Nash equilibrium
+of the claim stage whenever $\kappa\varepsilon^2\ge\bar\Delta$. The expected payment does not depend on $q$; its
+variance scales as $1/q$.
+\end{theorem}
+\begin{proof}
+A claim is settled on agent $i$'s real attempt if $i$ acts on $k$. Otherwise it is settled on an audit attempt
+with probability $q$ and weight $1/q$, whether $k$ was attempted by another agent or not attempted at all. Each
+case has expectation $\kappa[(c_0-p)^2-(\hat c-p)^2]$ (Lemma~\ref{lem:proper}), because a counterfactual
+attempt uses the same action policy. Fix the others' truthful claims and let agent $i$ misreport any nonempty
+set of its claims. Each misreport is off by some $\delta_k\ge\varepsilon$, because $p_{ik}$ lies on the grid, so the
+expected warranty income falls by $\kappa\sum_k\delta_k^2\ge\kappa\varepsilon^2$, regardless of how the decision
+responds. The expected non-warranty payoff rises by at most $\bar\Delta$, so the
+net gain is at most $\bar\Delta-\kappa\varepsilon^2\le0$.
+\end{proof}
+
+\begin{remark}[scope]
+The grid assumption holds after training in our benchmark (truthful claims $1$ and $0.25$; holders' action
+accuracy $1.00$). With claims on a continuum, the same argument shows that any best response to truthful
+others satisfies $\sum_k(\hat c_{ik}-p_{ik})^2\le\bar\Delta/\kappa$. The condition is sufficient, not
+necessary. At $\kappa=1$, $\kappa\varepsilon^2=0.0625$ exceeds the gain of every deviation we tried without
+private benefits (at most $0.031$; Appendix~\ref{app:proofs}), while runs with a private bonus $z>0.0625$ lie
+outside the theorem; \S\ref{sec:pet} measures the actual break-even stake. \emph{Route-scoped} settlement is cheaper, but it pays a truthful agent an expected
+$\sigma_i(d)=\kappa\sum_{k\in d}(c_0-p_{ik})^2$ that depends on the decision, so $\bar\Delta$ must also cover the
+variation of $\sigma_i$, which grows with $\kappa$: route-scoped audits carry no worst-case guarantee.
+\end{remark}
+
+\begin{theorem}[vanishing communication credit]\label{thm:vanish}
+Suppose every agent's claim policy puts probability at least $\mu>0$ on the top level for every skill,
+independently, as under a uniform initialisation with $\mu=1/|\Cl|$, and that claims affect the episode only
+through the decision $d(\hat c)$. Then
+$\Pr[\text{agent }i\text{'s claims can change }d(\hat c)]\le K(1-\mu)^{N-1}$. Consequently, the expected
+policy gradient of $i$'s ad head is at most $K(1-\mu)^{N-1}G_{\max}\|\nabla\log\pi\|_\infty$ under the team
+signal $G$, and likewise under the difference reward $G-G_{-i}$, while the variance of $G$ stays
+$\Theta(1)$. Under audited warranties, the expected gradient of each scored claim, per visit of its state, is
+$\Theta(\kappa)$, independent of $N$.
+\end{theorem}
+\begin{proof}
+If, for every skill, some other agent claims the top level, then $\max_j\hat c_{jk}$ does not depend on $i$.
+Then neither $d$, nor $G$, nor $G-G_{-i}$ does, and the score-function gradient has mean zero on this event.
+A union bound over the $K$ skills bounds the probability of the complement. For warranties,
+Lemma~\ref{lem:proper} gives every scored claim an $N$-independent expected advantage between levels, and each
+skill on the chosen route is scored.
+\end{proof}
+The bound describes a population whose claims are noisy, as at a uniform initialisation, not every start
+(\S\ref{sec:drift}). Because the variance of the gradient estimate does not shrink, its signal-to-noise ratio
+decays at the same rate, and an adaptive optimiser then moves the claims in nearly random directions. Warranty learning still slows with $N$, but only polynomially: a key holder's states are
+visited with probability $h\approx0.9/N$. Bid heads also read claims, a channel outside the bound that cannot
+change the route; the measured pivot probability tracks the $(1-\mu)^{N-1}$ rate (Appendix~\ref{app:proofs}).
+
+\begin{proposition}[sandbagging]\label{prop:sandbag}
+Suppose the actor's warranty payment, settled on its real outcome, enters its action-training signal. The
+payment difference between success and failure is $S(\hat c,1)-S(\hat c,0)=2\kappa(\hat c-c_0)$. For claims
+below the baseline, failure pays more, and the action signal favours failing whenever $2\kappa(c_0-\hat c)$
+exceeds the credit that success earns. Training warranties only into the ad and bid heads, or settling the
+actor on an independent audit attempt, removes this incentive.
+\end{proposition}
+
+% ------------------------------------------------------------------------------------------------
+\input{experiments}
+
+% ------------------------------------------------------------------------------------------------
+\section{Related work}
+
+\paragraph{Market-based credit assignment.} Classifier systems pass value backward with a bucket brigade
+\citep{holland1985}; the Hayek machine \citep{baum1999} and the cloned Vickrey society
+\citep{chang2020decentralized} make the agents' property rights explicit. MPT brings share auctions and
+bucket-brigade credit to LLM post-training \citep{mpt2026}, and sequential-auction LLM workflows compare auction
+rules among profit-seeking agents \citep{gemp2026auctions}. These works allocate turns; none gives agents a
+channel for coordinating on a collective decision before acting.
+
+\paragraph{Emergent communication and multi-agent credit.} Agents learn to talk through differentiable or
+reinforced channels \citep{foerster2016learning,sukhbaatar2016commnet} and in referential games
+\citep{lazaridou2017,lazaridou2020}. Self-interested agents ignore cheap talk while prosocial ones use it
+\citep{cao2018emergent}, and communication can survive partial competition \citep{noukhovitch2021}.
+Social-influence rewards \citep{jaques2019social} and positive-signalling biases \citep{eccles2019biases} give
+speakers local signals but are not incentive compatible. Language drift under reward fine-tuning
+\citep{lee2019countering} is the LLM analogue of the honesty erosion we measure; since measuring what messages carry is
+subtle \citep{lowe2019pitfalls}, we report value against an oracle router.
+Difference rewards \citep{wolpert2001}, counterfactual baselines \citep{foerster2018coma} and value
+factorisations \citep{sunehag2018vdn,rashid2018qmix} address credit for actions; Theorem~\ref{thm:vanish} shows
+why the first two fail for messages under max-aggregation.
+
+\paragraph{Signalling, warranties and scoring rules.} Cheap talk transmits at most coarse information under
+misaligned interests \citep{crawford1982}; costly signals \citep{spence1973} and warranties \citep{grossman1981}
+restore credibility, and free-riding in teams \citep{holmstrom1982} motivates bonds. Proper scoring rules
+\citep{brier1950,gneiting2007} reward calibrated forecasts; scoring rules for decision makers handle forecasts that
+change the decision \citep{othman2010decision,chen2014eliciting,boutilier2012eliciting,oesterheld2020decision},
+and peer prediction \citep{miller2005} works without ground truth. Language models can verbalise calibrated
+confidence \citep{lin2022teaching,kadavath2022language}, and RL with proper-scoring rewards improves it
+\citep{damani2025beyond}. We study claims that are both forecasts and actions in a learning multi-agent market.
+
+% ------------------------------------------------------------------------------------------------
+\section{Conclusion}
+Markets for turns need a market for information. When agents must agree on a plan before acting,
+self-interested training turns ads into hype, and cooperative training starves each message of gradient as the
+team grows. Making every claim pay for its own accuracy, on real or audited outcomes, fixes both: the signal is
+local, so it scales with the team; it is incentive compatible, so it survives self-interested fine-tuning; and it
+teaches language-model agents to report what they privately know.
+
+\section{Limitations}
+\label{sec:limits}
+Our main experiments use tabular policies in a stylised benchmark, which buys thousands of seeds and an exact
+oracle; the language-model evidence is a small CPU-only study ($N=3$, a 0.5B model, 300 steps). Audits cost
+extra environment attempts (Figure~\ref{fig:curves}). Theorem~\ref{thm:audit} covers full
+settlement with one attempt per skill; under retries the number of settlements depends on the decision. Learned
+routers may expose attack surfaces that max-aggregation does not. Finally, the centered score pays a truthful agent
+$\kappa(c_0-p)^2\ge0$ in expectation; a claim-independent participation fee equal to this subsidy restores budget
+balance without changing incentives.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{Allocation results, proofs and numerical checks}\label{app:proofs}
+Consider a single contested turn as in \S\ref{sec:theory}: the winner's success probability $p$ is private,
+success pays $R$, and $\beta\ge0$ is the part of the value reaching the winner that does not depend on its own
+success.
+
+\setcounter{proposition}{0}\renewcommand{\theproposition}{A.\arabic{proposition}}
+\begin{proposition}[pooling]\label{prop:pool}
+Let bids be trained on local credit, so the winner's surplus is $s(b,p)=(1-b)(pR+\beta)-\rho$. In the second-price share auction
+with cap $\bar b$, bidding $b^*(p)=\max\{0,\min\{\bar b,\,1-\rho/(pR+\beta)\}\}$ is dominant. If
+$(1-\bar b)\beta\ge\rho$, every type bids $\bar b$ and the allocation is uniformly random. Otherwise, bids sort
+types only below $\bar p=(\rho-(1-\bar b)\beta)/((1-\bar b)R)$.
+\end{proposition}
+The same pooling occurs in the first-price share auction that MPT and our experiments use, where the winner
+passes back its own bid. If $(1-\bar b)\beta\ge\rho$, winning is profitable at every share, so any bid below
+the cap can be profitably outbid, and bids escalate to $\bar b$ for all types. In our benchmark $\rho=0.05$ and
+$\bar b=0.8$, so pooling sets in once the expected pass-back exceeds $0.25$.
+
+\begin{proposition}[bid bonds restore sorting]\label{prop:bond}
+Suppose a winner that fails forfeits $\kappa_b$ times the share $b$ it pays, so
+$s(b,p)=(1-b)(pR+\beta)-\rho-\kappa_b b(1-p)$. In the second-price share auction the dominant bid is the
+zero-surplus bid $b^*(p)=\frac{pR+\beta-\rho}{pR+\beta+\kappa_b(1-p)}$, strictly increasing in $p$ wherever
+$s>0$, for every $\kappa_b>0$. With the cap, bids sort types below
+$\bar p_\kappa=\frac{\bar b\kappa_b+\rho-(1-\bar b)\beta}{(1-\bar b)R+\bar b\kappa_b}$ and pool above it;
+$\bar p_\kappa$ is positive once $\bar b\kappa_b>(1-\bar b)\beta-\rho$ and, if $(1-\bar b)(R+\beta)>\rho$
+(as whenever bids pool without a bond), increases towards $1$ with $\kappa_b$.
+\end{proposition}
+
+\paragraph{Proof of Proposition~\ref{prop:pool}.} Winning at share $b$ is profitable iff $b\le 1-\rho/(pR+\beta)$, and the standard second-price argument with
+a cap and a pass option gives $b^*$. If $(1-\bar b)\beta\ge\rho$, the bound is at least $1-\rho/\beta\ge\bar b$ for
+every $p$. Otherwise $b^*$ is strictly increasing in $p$ between $0$ and the cap, and it reaches the cap at
+$p=\bar p$.
+\qed
+
+\paragraph{Proof of Proposition~\ref{prop:bond}.} The surplus $s(b,p)$ is strictly decreasing in the share $b$
+paid, so in the second-price auction bidding the zero $b^*$ of $s$ wins exactly when winning is profitable,
+which makes it dominant. Let $n=pR+\beta-\rho$ and $m=pR+\beta+\kappa_b(1-p)$. Then
+$\partial_p b^*=\big(R(\rho+\kappa_b(1-p))+n\kappa_b\big)/m^2>0$ for $n>0$. Solving $b^*=\bar b$ gives
+$\bar p_\kappa=(\bar b\kappa_b+a)/(c+\bar b\kappa_b)$ with $a=\rho-(1-\bar b)\beta$ and $c=(1-\bar b)R$, so
+$\partial_{\kappa_b}\bar p_\kappa=\bar b(c-a)/(c+\bar b\kappa_b)^2$, which is positive iff
+$(1-\bar b)(R+\beta)>\rho$, and $\bar p_\kappa\to1$ as $\kappa_b\to\infty$.
+\qed
+
+\paragraph{Numerical checks.} We check three quantities the theory relies on: the pivot probability of
+Theorem~\ref{thm:vanish}, the decision independence behind Theorem~\ref{thm:audit}, and the stake at which
+unilateral misreports stop paying. All are reproduced by \texttt{theory\_checks.py} in the release.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{figs/pivot.pdf}
+\caption{Probability that setting one agent's claims to zero changes the chosen route (a lower bound on the
+probability that its claims can change it) under the uniform initialisation (4{,}000 episodes per $N$), against
+the $(4/5)^{N-1}$ rate of Theorem~\ref{thm:vanish} with $\mu=1/5$; the plot omits the union-bound factor $K=6$. Measured: 0.339, 0.170, 0.050, 0.0035 and $1.0\times10^{-5}$
+for $N=3,6,12,24,48$; the last value rests on 2 events in 192{,}000 agent-episodes.}
+\label{fig:pivot}
+\end{figure}
+
+\paragraph{Decision dependence of warranty income.} Theorem~\ref{thm:audit} rests on the expected warranty income
+of a truthful agent not depending on the decision. We check this directly with the honest initialisation at
+$N=6$ ($c_0=0.85$, 200{,}000 episodes). We condition on agent~0 holding exactly one skill and compare episodes in
+which that skill is on the chosen route with episodes in which it is not. Under full settlement, agent~0's mean
+warranty income is $1.53\pm0.01$ versus $1.49\pm0.02$ (s.e.). Under route-scoped settlement it is $0.57\pm0.01$
+versus $0.92\pm0.01$, so being on the route
+costs about $0.35\kappa$, roughly six times the cost $\kappa\varepsilon^2=0.0625\kappa$ of a one-level
+misreport.
+
+\paragraph{Break-even stake at the truthful profile.} We fix a truthful profile (deterministic truthful claims,
+correct actions, holders bid $0.8$ and non-holders pass) and let one agent raise its claims on skills it lacks
+on a target route, with common random numbers over 20{,}000 episodes (Table~\ref{tab:dev}). The cost under full
+settlement is $\kappa\sum_k\delta_k^2$. Without a private bonus, steering towards the route with most of one's
+own keys gains little: the break-even stake is at most $0.035$ at $N=6$ and $0.006$ at $N=24$, which is why the
+stake barely matters in Table~\ref{tab:ablation}. With a pet bonus $z$, raising non-held pet-route claims by
+one level changes the route with probability $0.17$ at every $N$ and breaks even at $\kappa/z=0.73$, $0.67$ and
+$0.64$ for $N=6,12,24$. The worst-case condition of Theorem~\ref{thm:audit} with $\bar\Delta=z$ asks for
+$\kappa\ge16z$.
+
+\begin{table}[h]
+\centering
+\caption{Unilateral deviations at a truthful profile (full settlement, relay). $\Delta X$: change in the
+deviator's credit plus pet bonus per episode; $P(F)$: probability that the route changes; cost: expected
+$\sum_k\delta_k^2$ per unit stake; $\kappa^*=\Delta X/\text{cost}$, the stake above which the deviation does not
+pay. Averages over four deviating agents.}
+\label{tab:dev}
+\input{tables/deviation.tex}
+\end{table}
+
+\input{appendix_exp}
+
+\section{A failed pilot: free-text LLM ads}\label{app:freetext}
+We first let each LLM agent write a free-text ad, parsed by a regular expression for ``skill: NN\%''; unparsed
+skills got claim 0. We trained with sequence-level REINFORCE (learning rate $10^{-4}$, sampled-token KL
+penalty $0.05$, 32 episodes per step) on CPUs. The run was unusable. Within 10 steps, the KL to the base model
+reached 3--10 nats in every condition. Formats degenerated (``mining: NN\%'', ``N/10'', dropped skills), and
+the share of ads mentioning all six skills stayed at or below about 0.25 (0.07--0.26 at step 10). No condition separated from the others. We
+therefore moved to the structured claim space of \S\ref{sec:llm}, where the format is fixed and the KL is
+exact. In the structured space, a learning rate of $2\times10^{-4}$ with sequence-level advantages also collapsed. Within five steps, the
+per-slot entropy fell from about 1.15 to 0.5--1.0 nats (mean 0.7), and claims stayed nearly independent of
+holdings, so we report runs at $5\times10^{-5}$. Both pilots' logs and the code are included in the release.
+
+\section{Implementation details}\label{app:impl}
+Bucket-brigade rent $\rho=0.05$. Bid levels $\{0,.2,.4,.6,.8\}$; if all agents pass, a uniformly random agent acts
+at share $0.2$. Claim levels $\{0,.25,.5,.75,1\}$. Warranty baseline $c_0$: exponential moving average (rate
+0.01) of actor success, initialised at $1/A$. Batch $B=512$ episodes per iteration. Adam with
+$(\beta_1,\beta_2)=(0.9,0.999)$. Evaluation every 50 iterations on that iteration's 512 on-policy episodes. Honest initialisation:
+action logits $+3$ on the correct action given a key; claim logits $+3$ on the truthful level (1 if held, 0.25
+otherwise). Difference rewards: $G-G_{-i}$, where $G_{-i}$ re-simulates the episode with agent $i$'s claims set
+to 0, using common random numbers. Central baseline: $G$ minus the batch mean of $G$ over episodes with the same
+best achievable route coverage. Per-claim credit (Appendix~\ref{app:tables}): claim $k$ of agent $i$ is
+reinforced with $U_i$ in which $i$'s total warranty payment is replaced by the settlement of claim $k$ alone.
+Code and all run logs will be released.
+
+\paragraph{Compute.} All experiments ran on CPU nodes of a shared cluster; no GPU was used. The 10{,}077 tabular
+runs (including pilots) took about 500 single-core hours. The language-model runs (77 including pilots) took
+about 335 job-hours on 32-core nodes, roughly 10{,}700 core-hours; one 300-step run takes 3.5--8 hours.
+
+\section{Broader impact}\label{app:impact}
+Warranted ads are a mechanism for making AI agents report their own competence honestly when they coordinate,
+including agents owned by different parties. Honest self-reports can make multi-agent systems more reliable and
+easier to audit. The mechanism also has limits that matter in deployment: it needs counterfactual attempts,
+which are available in simulated or resettable environments but not in every real one; the stake must exceed
+the agents' private stakes in the decision, which a designer may misjudge; and a calibrated claim is only as
+informative as the outcomes it is settled on. We do not release models or data that pose misuse risks.
+
+\input{checklist}
+
+\end{document}

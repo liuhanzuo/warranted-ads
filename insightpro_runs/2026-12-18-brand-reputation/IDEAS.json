@@ -1,0 +1,301 @@
+[
+  {
+    "title": "Brand Ledgers for Agent Swarms: counterfactual-duel reputation that breaks the learning Matthew effect in market-based post-training (exploit on the real trajectory, give free trials in replicas)",
+    "problem": "Core InsightPro problem (returned by the API in this run): coop-marl-P0058 (35 supporting papers) - cooperative agents struggle to establish and maintain a complementary division of labor; uniform feedback / shared updates suppress differentiation and members with similar initial experience converge (member m91874), lazy agents get too little incentive (m95808). Related entries used: multi-agent-coordination-P0146 (RL for LLM multi-agent collaboration: strong members mask the others, coupled trajectories, imbalanced optimisation), cold-start-P0020 (exposure budgets: exploring new items costs immediate return; exposure itself drives an item's growth), learning-auctions-pricing-P0287 (information acquisition and competitive allocation are performed through the same allocation action). Why it matters here: in MPT (arXiv 2610.22322) the sealed-bid auction decides who acts, and acting is the only way an agent receives action-training tokens (Eq. 2 trains agent i only on the turns W_i it won) and bid-training pairs (only the winner of a contested turn gets a counterfactual preference pair). Turn allocation is therefore data allocation. MPT works with 3 complementary roles whose verbs give each a protected niche, and it scales 3->12 agents only at inference by copying trained agents (ties are broken uniformly at random). The semi-decentralised, mixed-motive setting we target needs a public cross-episode record of who delivers (a brand / reputation ledger): to tell same-role clones apart in larger populations, to stop over-confident or weak newcomers from winning turns by bidding 0.8, and to give self-interested agents a durable reason to serve the team. Obstacle: every existing ledger for auction economies (Holland/Baum wealth, Economy of Minds wealth + bankruptcy + novice rule, AgentLance success records) is built from the winner's realised outcomes only, i.e. censored evidence, and makes allocation steeper. Combined with 'participation = training data' this produces a learning Matthew effect: an agent that is not chosen produces no evidence AND does not learn, so low-ranked clones and newcomers are excluded permanently (absorbing exclusion), each role collapses to one dominant brand, the redundancy behind MPT's dropout robustness disappears, and a better newcomer (e.g. an upgraded model) cannot break in. Status after the web check: dominance/lazy-agent collapse is recognised in fixed-turn multi-agent LLM RL (Dr. MAMR, arXiv 2511.02303, handled by causal-influence rewards) and absorbing exclusion under reputation-ranked allocation is argued for generic markets (Zenodo preprint 'Absorbing Exclusion', 2026-11-05, files restricted); I found no work that measures or fixes it in a weight-training market where allocation is data. Treated as open, with the caveat that searches with no hits are not proof.",
+    "mechanism": "Setting kept from MPT: N agents with separate parameters (roles, possibly several per role, possibly newcomers inserted mid-training); discrete sealed bids on {0,.2,.4,.6,.8} (0 = pass), participation rent, revenue-share bucket brigade v_t = r_t + b_{t+1} v_{t+1}, credit (1-b_t) v_t, REINFORCE action updates, Bradley-Terry bid updates from counterfactual replica branches (4 act : 1 bid). The platform only publishes rules and keeps the ledger; it makes no task decisions. Four additions:\n(1) Brand ledger from counterfactual duels. Published coarse context cells c(s) (e.g. crafting milestone stage x whether the agent's verbs are applicable; research step bucket x page-open flag - exact cells undecided). Each agent i has a hierarchical Gaussian belief over a Bradley-Terry strength beta_i(c) = g_i + d_i(c) (global brand + context niche, with shrinkage, cf. skill-conditional trust). Evidence is a duel: at a branch point (s_t, c) the real winner i and a challenger j each act from the same restored snapshot and the swarm continues for the same short horizon in two replicas (MPT's driver already does this for the runner-up), with common random numbers; outcome y = sign(G_i - G_j) on team return, ties dropped exactly as MPT drops equal-return pairs. Online moment-matching BT update (TrueSkill/Glicko style) with variance inflation q per training iteration because agents keep learning. Newcomer prior: a fine-tuned descendant inherits its parent's mean with inflated variance (umbrella branding); an unrelated newcomer gets the population prior.\n(2) Exploit on the real trajectory (pessimistic). Winner = argmax over agents with b_i>0 of b_i * exp(lambda*(mu_i(c) - k*sigma_i(c))) (TrueSkill's conservative estimate), exact ties random, all-pass fallback as in MPT. Settlement is unchanged: the pass-back share is still the winner's own bid, so reputation changes who acts, never how credit is split (selection decoupled from contribution, as DirMoE decouples expert selection from contribution weights). lambda=0 recovers MPT.\n(3) Explore in replicas (optimistic free trials). Keep MPT's per-batch branch budget fixed. At each branch point, with prob. 1-phi the challenger is the runner-up (MPT's pair, used for the winner's BT bid loss and for the ledger); with prob. phi the challenger is a Thompson draw over E_t = {j != i : b_j > 0} using beta~_j ~ N(mu_j(c), sigma_j(c)^2) (double-Thompson-style dueling). Only agents that claimed usefulness (b_j>0) are tried, so private information in bids is respected. Replicas use the same observation format (blind trials).\n(4) Trials buy experience, not only evidence. The challenger's branch-point action enters its own action-training batch with a paired two-branch advantage A_j = (G_j - G_i)/2 (the return-contrast estimator of Counterfactual Rollout Replay, here applied to a different agent instead of a different action); the real winner keeps its MPT credit. Bid prompts show the agent its own (mu, sigma) and its rank among same-role agents in cell c, so MPT's BT bid training can learn brand-aware bidding (ceding cells where a stronger brand exists, entering niches). Public-channel claims are allowed but only duels move the ledger.\nMixed-motive logic: private bonuses never enter the ledger; an agent's future turn share (hence retained credit and training data) rises only if its actions raise team return relative to an alternative agent in the same state, i.e. career concerns aligned with the collective objective. Dynamics hypothesis (sketch, not a proof): with saturating learning curves kappa(D), any persistent data floor for every agent removes permanent capability gaps; ledger weighting without trials removes that floor in cells where an incumbent bids 0.8 (absorbing exclusion), while replica trials restore it at compute cost instead of real return; with context-dependent learning, per-cell amplification makes clones split cells (brand niches) while the losers of each cell remain trained backups.\nBorrowed insights and how they shaped the design: benchmark-validity-I0034 (benchmark-validity domain; BT on paired instance-level wins beats averaging, but fails when specialisation makes strengths vary across subsets) -> paired replica duels as evidence and the context-conditional strength d_i(c); partial-feedback-bandits-I0073 (dueling bandits, RUCB/DTS: actively choose comparisons) -> Thompson-sampled challengers; cold-start-I0032 (cold-start domain; exposure allocation must count lifecycle value because exposure drives growth) and learning-auctions-pricing-P0110 (discounts to build reputation) -> trials as an investment in a newcomer's growth, paid in replica compute; sparse-mixture-of-experts-I0094 (signals for inactive experts: Default MoE, ERL perturbed routes) -> trial branches as the 'supplementary gradient' for agents the auction did not select; cooperation-norms-I0112 (reputation sustains cooperation among self-interested LLM agents only with continued interaction, visibility, low turnover) -> public, numeric, frequently updated ledger and lineage priors for turnover; multi-agent-coordination-I0099 (MonoScale: actively test new agents, conservative fallback) and multi-agent-coordination-I0072 (counterfactual replacement ranks agents: CAIR, EMAI) -> conservative real allocation and counterfactual replacement as the evidence primitive; coop-marl-I0066 (specialisation via identity conditioning, EOI) -> contrasted: differentiation here comes from market positioning on a public ledger, not from an intrinsic identity reward.",
+    "previous_work": [
+      {
+        "title": "Learning Self-Orchestration in Decentralized Agent Swarms (market-based post-training, MPT)",
+        "url": "https://arxiv.org/abs/2610.22322",
+        "read_depth": "full text of the provided local copy (/scratch/arxiv_2610.22322/paper.txt: abstract, Sec. 1-5, App. B bid prompts, App. D); arXiv HTML v2 chars 0-6000 and 9000-18000 fetched with the reading tool (abstract, Sec. 1, Sec. 2.1-2.3); released code auction.py, engine.py, counterfactual_driver.py read",
+        "source_location": "Sec. 2.1-2.3 (Eqs. 1-3, contested-turn branches), Sec. 3.4 (3->12 copies at inference, dropout), App. D limitations; code: rank_bids uniform tie-break, rent>0 asserted, losers emit zero-credit bid rows, driver _pick_desks always uses runner-up, branch = first action + p policy turns",
+        "overlap": "Base mechanism we extend: sealed discrete bids, revenue-share bucket brigade, counterfactual replica branches scored on team return with a Bradley-Terry bid loss; population scaling with copies.",
+        "difference": "No cross-episode ledger or reputation; branches only against the runner-up and used only for the winner's bid loss (not for anyone's action data or for public evidence); clones are added only at inference with random tie-breaking; no newcomer onboarding or analysis of participation-driven data inequality."
+      },
+      {
+        "title": "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions",
+        "url": "https://arxiv.org/abs/2606.02859",
+        "paper_id": 202368,
+        "read_depth": "arXiv HTML read with the reading tool: chars 3601-21601 (abstract, Sec. 1, Sec. 2.1-2.4) and chars 49778-56800 (Appendix A algorithms and bid-setting discussion); InsightPro paper record 202368",
+        "source_location": "Sec. 2.2 transfer rule (1); Sec. 2.3 rent, removal, injection, novice rule (2); Appendix A Algorithms 1-2 and 'Setting the bids' (wealth-proportional bids tried, fixed novice rule worked best)",
+        "overlap": "Persistent cross-episode wealth ledger in an auction economy of LLM agents; bankruptcy and replacement; explicit newcomer rule (novice bids max competing bid + epsilon so it is tested at least once); Holland-style wealth-proportional bids tried.",
+        "difference": "Shared frozen backbone with evolving prompts (no weight training, so no data starvation); wealth comes from realised payments of winners only (censored evidence); the newcomer trial is spent on the real trajectory, once; bids frozen; no counterfactual duels, no context-conditional reputation, no clone differentiation."
+      },
+      {
+        "title": "Markets, Not Planners: Decentralized Orchestration of LLM Agents with Private Information (AgentLance)",
+        "url": "https://arxiv.org/abs/2608.23867",
+        "read_depth": "arXiv HTML read with the reading tool: chars 0-9068 and 12500-22500 (abstract, Sec. 1-2, Sec. 3.2-3.5, Sec. 4.1-4.2, Table 1)",
+        "source_location": "Sec. 3.3 allocation score S_i = p_hat_i - alpha*b_i with p_hat from public reputation records, VCG-style payment; Sec. 3.5 reputation and note update; Sec. 4.1 warm-up tasks initialise records",
+        "overlap": "Allocation of work from bids plus public reputation records in a repeated LLM-agent market; specialization-aware allocation.",
+        "difference": "Central LLM allocator estimates success; agents are frozen API models with private notes; records contain only tasks the agent executed (winner-only); no weight training, no counterfactual evidence, no newcomer trial policy beyond warm-up, no clones."
+      },
+      {
+        "title": "MonoScale: Scaling Multi-Agent System with Monotonic Improvement",
+        "url": "https://arxiv.org/abs/2601.23219",
+        "paper_id": 100983,
+        "read_depth": "abstract page fetched with the reading tool; InsightPro paper record and entry multi-agent-coordination-I0099",
+        "source_location": "abstract; library thesis/insight/works-when fields",
+        "overlap": "Cold start of newly added agents in a multi-agent system: active familiarisation tasks, evidence from successes and failures, conservative (trust-region) routing updates framed as a contextual bandit.",
+        "difference": "Central router with natural-language memory and frozen agents; familiarisation runs on generated tasks, not as replica duels inside live episodes; no market, no reputation-weighted bids, no clones, no training-data channel for the newcomer."
+      },
+      {
+        "title": "Decentralized LLM Workflows via Sequential Auctions",
+        "url": "https://arxiv.org/abs/2610.22201",
+        "read_depth": "arXiv abstract page and HTML chars 46-7046 (contents, abstract, Sec. 1) with the reading tool; --find 'reputation' over the HTML returned no match",
+        "source_location": "abstract; Sec. 1 on the perfect-clone assumption of Chang et al. (2020) and monopsony failure",
+        "overlap": "Bucket-brigade sequential auctions among LLM agents with learned bidding (Mirror Descent, Thompson Sampling, PPO); analyses clones (perfect competition drives profit to zero) versus monopsony.",
+        "difference": "Studies profit margins under imperfect competition; no reputation or cross-episode ledger, no newcomer onboarding, no link between participation and the agents' own training data."
+      },
+      {
+        "title": "Scaling Small Agents Through Strategy Auctions (SALE)",
+        "url": "https://arxiv.org/abs/2602.02751",
+        "paper_id": 102543,
+        "read_depth": "abstract page fetched with the reading tool; InsightPro paper record 102543",
+        "source_location": "abstract; library insight/works-when fields",
+        "overlap": "Freelancer-marketplace allocation among heterogeneous agents: agents bid with short strategies scored by cost-value, and a shared auction memory of past successes/failures lets cheaper agents improve and win more tasks.",
+        "difference": "Per-task routing among frozen models with test-time memory; the shared memory is a strategy library rather than an identity-level reputation; no weight training, no counterfactual evidence, no newcomer or clone analysis."
+      },
+      {
+        "title": "Counterfactual Rollout Replay: Forkable Environments as Free Process Rewards for Software Engineering Agents",
+        "url": "https://arxiv.org/abs/2609.33875",
+        "read_depth": "abstract page fetched with the reading tool",
+        "source_location": "abstract",
+        "overlap": "Restore a state, sample an alternative, roll both forward, use the terminal-return contrast as the step advantage - the estimator we reuse for trial branches.",
+        "difference": "Single agent and alternative actions at chosen decision points; no alternative agents, no reputation, no allocation of acting rights."
+      },
+      {
+        "title": "TrueSkill Ranking System (Microsoft Research project page; Herbrich, Minka, Graepel, NeurIPS 2006)",
+        "url": "https://www.microsoft.com/en-us/research/project/trueskill-ranking-system/",
+        "read_depth": "project page chars 19215-22715 read with the reading tool (match quality and leaderboard sections); NeurIPS PDF could not be read (no pdftotext)",
+        "source_location": "'How to Build a Leaderboard' (conservative skill estimate mu - k*sigma, k=3) and match-quality / informative-matchmaking discussion",
+        "overlap": "Gaussian skill beliefs, pessimistic ranking by mu - k*sigma, matchmaking chosen for informativeness - the exact pessimism/optimism split we borrow.",
+        "difference": "Rates players in games; ranking does not allocate acting rights or training data, and matches are real games rather than replica duels."
+      },
+      {
+        "title": "Unlocking the Power of Multi-Agent LLM for Reasoning: From Lazy Agents to Deliberation (Dr. MAMR)",
+        "url": "https://arxiv.org/abs/2511.02303",
+        "paper_id": 255522,
+        "read_depth": "abstract page fetched with the reading tool; InsightPro record 255522 (supports multi-agent-coordination-P0146)",
+        "source_location": "abstract; library thesis/problem fields",
+        "overlap": "Documents dominance collapse in multi-agent LLM RL (one agent dominates, the other contributes little) and uses causal-influence measurement to counter it.",
+        "difference": "Fixed two-role turn-taking without an auction; dominance in contribution rather than in participation rights; no reputation, newcomers or clones."
+      },
+      {
+        "title": "Better than Average: Paired Evaluation of NLP Systems",
+        "url": "https://arxiv.org/abs/2110.10746",
+        "paper_id": 224593,
+        "read_depth": "abstract page fetched with the reading tool; InsightPro record 224593 (works-when / fails-when); 45 citing papers listed via Semantic Scholar",
+        "source_location": "abstract; library fails-when: strengths vary across instance subsets",
+        "overlap": "Bradley-Terry aggregation of paired instance-level comparisons as a better estimator of relative strength.",
+        "difference": "Offline system evaluation; we use replica duels inside training and condition strengths on context because the paper's failure condition (specialisation) is our target regime."
+      },
+      {
+        "title": "Absorbing Exclusion: why deterministic coordination converges to incumbency, and the minimum temperature that restores mobility",
+        "url": "https://zenodo.org/records/23967316",
+        "read_depth": "Zenodo record description only (files restricted); non-peer-reviewed preprint",
+        "source_location": "record description",
+        "overlap": "Argues that reputation-ranked allocation makes newcomer exclusion an absorbing fixed point and derives a minimum randomness to escape.",
+        "difference": "Generic queues/markets with non-learning participants; escape by randomness on the real allocation; no replica trials, no training-data channel. Full argument not accessible to this run."
+      },
+      {
+        "title": "When Should Agent Trust Be Conditional? Characterizing and Attacking Skill-Conditional Reputation in Agent Swarms",
+        "url": "https://arxiv.org/abs/2606.14200",
+        "read_depth": "abstract page fetched with the reading tool",
+        "source_location": "abstract",
+        "overlap": "Context/skill-conditional trust R(i|k) for routing among heterogeneous LLM agents; cross-skill borrowing helps when evidence is sparse but opens a laundering attack.",
+        "difference": "Routing from task outcomes among frozen agents; no counterfactual duels, no training; its borrowing attack is a risk we inherit for g_i/d_i(c) shrinkage."
+      }
+    ],
+    "novelty_check": {
+      "search_queries": [
+        "Opening survey (web 1/3): arXiv API newest-first abs:'reputation' AND abs:'LLM agents' (ok, 23 hits); arXiv API newest-first abs:'auction' AND abs:'LLM agents' (first try 429, retry ok, 25 hits); Crossref 'survey trust and reputation models multi-agent systems'; Crossref 'reputation newcomers cold start online marketplace entry'; DataCite 'LLM agents reputation auction'; Crossref 'large language model based multi-agent systems survey'; Crossref Hayek machine / Matthew effect; arXiv API newest-first abs:'reputation' AND abs:'multi-agent reinforcement learning' (ok after 2 retries); arXiv API abs:'bidding' AND abs:'agents' AND abs:'credit assignment' (ok after retry); FAILED with HTTP 429 and no results: OpenAlex (3 attempts, 2 queries), arXiv API survey queries (4 attempts), Semantic Scholar survey search (1).",
+        "Cross-check after InsightPro (web 2/3): arXiv API newest-first abs:'Matthew effect' AND abs:'multi-agent', abs:'rich-get-richer' AND abs:'agents'; arXiv HTML newest-first: 'Matthew effect' agents, 'rich-get-richer' agents, '\"lazy agent\" LLM', '\"role collapse\" multi-agent', 'specialization multi-agent LLM reinforcement learning', 'onboarding new agents multi-agent LLM', '\"agent swarm\" reputation', 'self-orchestration agents bidding', '\"agent economy\" LLM', 'reputation auction agents', 'counterfactual reputation', 'cold start multi-agent LLM', 'Bradley-Terry agents ranking multi-agent', '\"bucket brigade\" agents'; Crossref: security bids (DeMarzo-Kremer-Skrzypacz), Pallais entry-level hiring, LCS bucket brigade, TrueSkill, conservative bandits, AlphaStar league, free sampling/brand; OpenReview API: Economy of Minds; Semantic Scholar citations of MPT, EoM, MonoScale, ALIGN, paired evaluation; full-text reading of EoM, AgentLance, Gemp et al., MPT HTML.",
+        "Final search (web 3/3): see final_search."
+      ],
+      "closest_work": "Inside InsightPro: Economy of Minds (paper 202368; persistent wealth ledger, bankruptcy, novice rule - but frozen weights and winner-only evidence) and MonoScale (100983; newcomer warm-up with conservative routing - central router, frozen agents); counterfactual agent-influence ranking CAIR/EMAI (67590/418773; attribution only). Outside: MPT itself (2610.22322; the base, no ledger), AgentLance (2608.23867; bids + public reputation records, frozen models, winner-only records), Counterfactual Rollout Replay (2609.33875; fork return contrasts as advantages, single agent), TrueSkill (conservative ranking + informative matchmaking), and the Zenodo preprint 'Absorbing Exclusion' (reputation-ranked allocation makes newcomer exclusion absorbing).",
+      "already_done_test": "Done before and therefore NOT claimed: persistent wealth/reputation in auction economies (Holland LCS strength, Baum's Hayek machine, Economy of Minds); allocation from bids plus reputation (AgentLance, sponsored-search quality scores, Ev-Trust 2512.16167); conservative ranking with informative matchmaking (TrueSkill); counterfactual replacement to rank agents (CAIR, EMAI); fork-based return contrasts as advantages and budgeted replay allocation (CRR 2609.33875, CREDO 2609.24174); forced trial of newcomers (EoM novice rule on the real trajectory; MonoScale warm-up tasks); the principle that reputation-ranked allocation excludes newcomers (Zenodo preprint; greedy-bandit failure); intrinsic-reward differentiation of identical agents (EOI). Not found done: a ledger for a WEIGHT-TRAINING market whose evidence comes from replica duels against alternative agents, whose real-trajectory use is pessimistic while the same replica budget is re-targeted by Thompson sampling to under-observed agents, and whose trials double as the trialist's training data; nor any measurement of participation-driven capability lock-in among clones/newcomers in market-based post-training.",
+      "remaining_contribution": "(i) Diagnosis and measurement of the learning Matthew effect specific to market-based post-training (allocation = credit = training data = evidence), with the falsifiable interaction that reputation weighting without trials amplifies lock-in while trials without weighting fail to keep impostors off real turns; (ii) re-targeting MPT's existing counterfactual branch budget from 'runner-up only, winner's bid loss only' to Thompson-sampled challengers, turning the same replicas into uncensored, team-aligned, context-conditional public reputations plus trial experience for the challenger - separating exploration (replica) from exploitation (real turns) at matched FLOPs; (iii) predictions MPT did not test: joint training of more than 3 agents with clones (brand niches, backups that stay competent, dropout robustness versus inference-time copying) and low-regret onboarding of newcomers/impostors. Whether this is enough for a paper is conditional on (i) being observed.",
+      "unresolved_risks": "Duel noise: MPT branches are short and ties are dropped; if most duels tie (sparse milestone rewards), reputations will not separate within budget. Redundancy with learned bids: in the cooperative 3-role setting bids already encode 'who should act', so lambda>0 may add nothing or hurt. Truncated-branch advantages may be too biased to train newcomers. Replica detectability and sabotage by self-interested agents in rivals' branches; collusion among clones sharing a base model. Cross-skill borrowing in g_i/d_i(c) can launder reputation (attack shown in 2606.14200). Compute: jointly training 9-12 agents is heavy even with LoRA. Search coverage: OpenAlex was unavailable for the whole run (shared-IP daily budget exhausted), Semantic Scholar mostly 429, several arXiv API queries failed; a recent paper outside Crossref/arXiv/OpenReview indexing could overlap. The Zenodo preprint's full argument could not be read.",
+      "final_search": [
+        {
+          "group": "F1/F1b specific construction - replica duels as reputation evidence",
+          "source": "arXiv HTML search (arxiv.org/search, abstracts)",
+          "sort": "newest first",
+          "queries": [
+            "counterfactual branches reputation agents (0 results)",
+            "counterfactual rollouts agent selection (14 results)"
+          ],
+          "relevant_candidates": "Counterfactual Rollout Replay 2609.33875; CREDO 2609.24174; CORA repair agent 2612.07560; GateAudit 2611.39541",
+          "judgment": "Fork/replay methods use counterfactual continuations for single-agent credit, repair or best-agent certification; none builds identity-level reputations that govern who acts in a market. CRR's return contrast is borrowed and credited."
+        },
+        {
+          "group": "F2/F2b/F4 specific construction - trial allocation for newcomers, reputation-driven allocation in MARL",
+          "source": "arXiv HTML search",
+          "sort": "newest first",
+          "queries": [
+            "trial newcomer agents exploration simulator reputation (0)",
+            "reputation allocation multi-agent reinforcement learning (6)",
+            "rating uncertainty exploration agents allocation (3)"
+          ],
+          "relevant_candidates": "none relevant (energy, UAV, blockchain MARL; WEIR prefix exploration)",
+          "judgment": "No overlap found in these phrasings; not evidence of novelty."
+        },
+        {
+          "group": "F3 neighbouring field - population RL matchmaking by ratings",
+          "source": "arXiv HTML search + Crossref (AlphaStar Nature 2019 record)",
+          "sort": "newest first / relevance",
+          "queries": [
+            "matchmaking rating population reinforcement learning (1)"
+          ],
+          "relevant_candidates": "Pommerman population self-play 2407.00662; AlphaStar league (metadata)",
+          "judgment": "Rating-based matchmaking accelerates learning in competitive self-play; here duels are counterfactual substitutions in a cooperative team and ratings also allocate real turns. Related principle, different object."
+        },
+        {
+          "group": "F5 recent preprints, arXiv API",
+          "source": "arXiv API (web_search.py)",
+          "sort": "date (newest first)",
+          "queries": [
+            "abs:'reputation' AND abs:'agents' AND abs:'post-training' (0)",
+            "abs:'reputation' AND abs:'reinforcement learning' AND abs:'language model' (0)",
+            "abs:reputation AND abs:LLM AND abs:reinforcement (2)"
+          ],
+          "relevant_candidates": "Ev-Trust 2512.16167 (trust embedded in expected revenue for LLM service economies, frozen agents)",
+          "judgment": "Reputation-weighted revenue in LLM agent economies exists (Ev-Trust, AgentLance), so reputation-weighted allocation is not claimed; no training-time duel ledger found."
+        },
+        {
+          "group": "F6/F7 other disciplines - labour economics and marketing",
+          "source": "Crossref",
+          "sort": "relevance",
+          "queries": [
+            "information externality hiring inexperienced workers online platform reputation",
+            "decision-making under uncertainty dynamic brand choice consumer learning trial"
+          ],
+          "relevant_candidates": "Pallais 2014 AER 'Inefficient Hiring in Entry-Level Labor Markets' (metadata); Erdem & Keane 1996 Marketing Science (metadata); ridesharing newcomer study arXiv 2607.05627 (abstract)",
+          "judgment": "Same mechanism in economic terms: newcomers' track records are a public good that markets under-produce; trials and faster review accumulation help entrants. Supports the problem framing; these works do not involve learning agents or replica trials."
+        },
+        {
+          "group": "F8/F9 neighbouring ML fields - MoE expert collapse and recommender cold-start exposure",
+          "source": "arXiv HTML search",
+          "sort": "newest first",
+          "queries": [
+            "expert collapse routing rich-get-richer (0)",
+            "\"expert collapse\" mixture-of-experts (23)",
+            "new item exposure exploration cold-start counterfactual (0)",
+            "cold-start item exposure exploration (2)"
+          ],
+          "relevant_candidates": "AdapterMoE 2608.08808, Eigen-routers 2605.30992 (expert collapse still reported in 2026); AliBoost 2506.00954 (rich-get-richer exposure boosting)",
+          "judgment": "Rich-get-richer routing/exposure is a known failure in these fields with balancing or boosting fixes on the real allocation; none uses replica trials or couples it to a reputation ledger."
+        },
+        {
+          "group": "F10/F11/F12 other sources",
+          "source": "OpenReview API, DataCite, Semantic Scholar search",
+          "sort": "relevance",
+          "queries": [
+            "reputation ledger agents auction",
+            "counterfactual duel agents reputation",
+            "agent market newcomer cold start reputation training",
+            "DataCite: agent reputation newcomer exploration",
+            "S2: reputation weighted auction multi-agent LLM training newcomer (HTTP 429)"
+          ],
+          "relevant_candidates": "Zenodo 'Absorbing Exclusion' (2026-11-05); newcomer web-service reputation bootstrapping (J. Syst. Softw. 2018, ICWS 2015)",
+          "judgment": "Absorbing Exclusion is the closest statement of the diagnostic principle (outside library, description only); reputation bootstrapping for newcomer services supports the lineage prior. S2 search unavailable (429)."
+        },
+        {
+          "group": "Library side of the final check",
+          "source": "InsightPro semantic + BM25",
+          "sort": "relevance",
+          "queries": [
+            "reputation estimated from counterfactual replacement ... newcomer trial experience",
+            "allocating the right to act among learning agents also allocates their training data ... incumbency lock-in",
+            "BM25 'reputation newcomer' (no lexical match)"
+          ],
+          "relevant_candidates": "multi-agent-coordination-I0072 (CAIR/EMAI), -I0099 (MonoScale), learning-auctions-pricing-P0287",
+          "judgment": "Library and web point to different kinds of work: library = attribution and onboarding in frozen MAS; web = market economies with ledgers (AgentLance, EoM, Absorbing Exclusion). Outside-library AgentLance/Absorbing Exclusion are closer to the allocation and diagnostic parts than anything in the library; EoM (inside) is closest on ledger + newcomer rule."
+        }
+      ],
+      "closest_outside_library": "AgentLance, 'Markets, Not Planners' (arXiv 2608.23867, 2026-08-24): bids plus public reputation records allocate tasks among LLM agents - overlap on reputation-informed allocation; difference: frozen API agents, central LLM allocator, winner-only records, no training, no trials, no clones. 'Absorbing Exclusion' (Zenodo 10.5281/zenodo.23967316, 2026-11-05, description only): reputation-ranked allocation makes newcomer exclusion absorbing - overlap on the diagnostic principle; difference: non-learning participants, escape by randomness on the real allocation. Counterfactual Rollout Replay (arXiv 2609.33875, submitted 2026-09-27, v4 2026-10-31): fork return contrasts as advantages - overlap on the trial-advantage estimator; difference: single agent, no reputation. Sources searched for this: arXiv API and arXiv HTML search, Crossref, DataCite, OpenReview API, Semantic Scholar citations; OpenAlex unavailable.",
+      "library_web_crosscheck": [
+        {
+          "entry_or_paper_id": "coop-marl-P0058 (core problem)",
+          "library_says": "Division of labour fails because uniform feedback/shared parameters homogenise agents; similar initial experience makes members converge; lazy agents lack incentive.",
+          "web_found": "Dr. MAMR arXiv 2511.02303 (submitted 2025-11-04; ICLR 2026 per InsightPro record): one agent dominates in multi-agent LLM RL, mitigated by causal influence. 'Cooperative agents specialize more but explore less' arXiv 2612.07273 (2026-12-04): once agents specialise, exploration narrows and group performance can fall by up to 93%. MPT arXiv 2610.22322 (Oct 2026): participation shifts during training but only 3 fixed roles; clones only at inference.",
+          "agree": "Partly. The library framing (parameter sharing, uniform rewards) does not cover separately parameterised agents whose participation is allocated by a market; the web confirms dominance/narrowing failure modes remain open in 2026.",
+          "change": "Re-framed the core problem as the participation-equals-data variant and added backup competence / exploration of losers as explicit metrics."
+        },
+        {
+          "entry_or_paper_id": "multi-agent-coordination-P0146 (related problem)",
+          "library_says": "RL for LLM multi-agent collaboration: strong members mask others' errors; coupled trajectories; imbalanced optimisation; counterfactual rewards among techniques.",
+          "web_found": "MPT (bid-based credit, 2026-10); CRR 2609.33875 (fork return contrasts; submitted 2026-09-27, NeurIPS 2026 per arXiv comment); CREDO 2609.24174 (replay-budget allocation).",
+          "agree": "Yes.",
+          "change": "Use paired branch contrasts for trialists instead of inventing a new credit rule; cite CRR/CREDO as prior art for that component."
+        },
+        {
+          "entry_or_paper_id": "cold-start-P0020 (cross-domain problem)",
+          "library_says": "Exploring new items costs immediate return under exposure budgets; exposure drives an item's growth; stakeholder objectives misaligned.",
+          "web_found": "AliBoost arXiv 2506.00954 (rich-get-richer exposure, boosting cold items); ridesharing newcomers arXiv 2607.05627 (2026-07-06): pessimistic priors are costly, faster review accumulation helps entrants most, entrants cut introductory prices.",
+          "agree": "Yes.",
+          "change": "Moved exploration into replicas so the cost is compute rather than real return; kept brand-aware bidding so entrants can still target niches."
+        },
+        {
+          "entry_or_paper_id": "benchmark-validity-I0034 (borrowed insight; source paper 224593)",
+          "library_says": "Paired wins on shared instances + BT/Elo recover rankings better than averages; rankings depend on comparison allocation; fails when strengths vary across subsets.",
+          "web_found": "Abstract of 2110.10746 read. Later work via Semantic Scholar citations: 'When Does Pairing Seeds Reduce Variance?' arXiv 2512.24145 (Dec 2025) - shared seeds give strict variance reduction when outcomes correlate; 'Clone-Robust Weights' arXiv 2502.03576 (AAMAS 2026) - clones bias aggregation.",
+          "agree": "Yes, with the stated condition.",
+          "change": "Context-conditional strengths d_i(c), common random numbers in duels, and per-clone ratings with a shared lineage prior."
+        },
+        {
+          "entry_or_paper_id": "partial-feedback-bandits-I0073 (borrowed insight; first-seen paper 41484 'Advancements in Dueling Bandits', 2018, no arXiv id in the record)",
+          "library_says": "Dueling bandits actively choose comparisons (RUCB, DTS); winner notion depends on transitivity.",
+          "web_found": "Paper 41484 itself was not read on the web. Instead I read the abstract of a different 2018 survey, 'Preference-based Online Learning with Dueling Bandits: A Survey' (arXiv 1807.11398, revised 2021), which covers the same algorithms; MonoScale 2601.23219 formalises onboarding as a contextual bandit; CREDO 2609.24174 allocates a replay budget by variance (search-result abstract).",
+          "agree": "Yes.",
+          "change": "Thompson-sampled challengers among agents with b>0; intransitivity handled by context cells rather than a global winner."
+        },
+        {
+          "entry_or_paper_id": "cooperation-norms-I0112 (borrowed insight; papers 98545, 103118, 189137)",
+          "library_says": "Reputation, contracts and compensation sustain cooperation among self-interested LLM agents when interaction continues, information is visible and enforcement exists; turnover breaks it.",
+          "web_found": "ALIGN 2602.07777 and CoopEval 2604.15267 abstracts read (repetition fails when co-players vary). Citing work 'Predicting the scale limits of social mechanisms in agent societies' arXiv 2608.22884 (2026-08-24): mechanisms fail at scale depending on how often they can act and whether agents use the information, and on its numeric presentation.",
+          "agree": "Yes, with a scale qualifier.",
+          "change": "Trial budget guarantees the ledger acts often enough at N=9-12; ledger shown numerically in bid prompts and its use measured; lineage priors for turnover."
+        },
+        {
+          "entry_or_paper_id": "cold-start-I0032 / learning-auctions-pricing-P0110 (borrowed insight / related problem; paper 138005)",
+          "library_says": "Exposure decisions must include lifecycle value; discounts can buy reputation at a current cost.",
+          "web_found": "RL-LTV 2108.09141 abstract read; ridesharing 2607.05627 shows introductory prices plus effort by entrants.",
+          "agree": "Yes.",
+          "change": "Trials are the platform-side investment in lifecycle value; no forced 'introductory bidding' on real turns."
+        },
+        {
+          "entry_or_paper_id": "sparse-mixture-of-experts-I0094 (borrowed insight; papers 191826, 70000)",
+          "library_says": "Routers improve with supplementary signals for inactive experts (Default MoE) and perturbed-route rewards (ERL).",
+          "web_found": "Default MoE 2504.12463 abstract read; 2026 papers still report expert collapse (AdapterMoE 2608.08808, eigen-routers 2605.30992).",
+          "agree": "Yes.",
+          "change": "Trial branches act as the supplementary signal for agents the auction did not select."
+        },
+        {
+          "entry_or_paper_id": "multi-agent-coordination-I0099 / paper 100983 MonoScale (neighbour)",
+          "library_says": "Actively test new agents, update routing conservatively, keep a fallback.",
+          "web_found": "Abstract read (2601.23219, v2 2026-05-20); 3 citing papers via Semantic Scholar (none on market-based training).",
+          "agree": "Yes.",
+          "change": "MonoScale-style warm-up becomes a baseline; our trials happen inside live episodes as replica duels."
+        },
+        {
+          "entry_or_paper_id": "multi-agent-coordination-I0072 / papers 67590, 418773 (neighbour)",
+          "library_says": "Counterfactual removal/replacement of agents ranks their influence; differs from credit for training.",
+          "web_found": "EMAI 2412.15619 abstract read (random action replacement, reward change = importance).",
+          "agree": "Yes.",
+          "change": "Counterfactual replacement used as evidence for allocation and training, not explanation."
+        },
+        {
+          "entry_or_paper_id": "paper 202368 Economy of Minds (neighbour in library)",
+          "library_says": "Auctions, wealth transfers and economic selection let weak frozen agents self-organise; trials for new members support renewal.",
+          "web_found": "Full Sec. 2 and Appendix A read (2606.02859v2): novice rule, wealth-proportional bids tried and abandoned (bubbles, Baum). Semantic Scholar: cited by MPT, AgentLance, Gemp et al. 2610.22201.",
+          "agree": "Yes.",
+          "change": "EoM wealth ledger + novice rule become explicit baselines; our evidence is uncensored and our trials are off-trajectory."
+        }
+      ]
+    },
+    "experiment": "Sketch only; data, cells and budgets partly undecided. Testbeds: T0 a cheap synthetic chain-crafting simulator with small LoRA agents (or tabular agents) to map lock-in over (lambda, phi, k, N) across many seeds; T1 MPT deep research (gemma-4-E2B, 3 roles x 3 clones = 9 LoRA agents on a shared base); T2 MPT Iron Pickaxe with a newcomer inserted mid-training (fresh SFT Miner, or a different/larger base) and a 'lemon' newcomer (weaker policy that always bids 0.8). Arms at matched training FLOPs (branch budget fixed): MPT (lambda=0, phi=0); wealth ledger (EoM/Hayek-style weight on accumulated realised credit + novice rule); ledger only (lambda>0, phi=0); trials only (lambda=0, phi>0); full; full with uniform instead of Thompson challengers; MoE-style balancing bias pushing turn shares to uniform; MonoScale-style warm-up for newcomers. Measures: held-out reward; within-role turn-share Gini; I(identity; cell | role); solo-role capability probe per agent with fixed partners; correlation across seeds between early random turn share and final capability gap (luck-driven lock-in); newcomer time-to-parity and onboarding regret (real-return dip); lemon's real-turn share; reward under dropout p=0.5/0.9 versus inference-time copying of a trained 3-agent swarm; ledger calibration (predicted vs observed duel win rates); duel tie rate. Predictions: P1 MPT joint training with clones shows lock-in (Gini up, capability gaps predicted by early luck); P2 wealth ledger and ledger-only arms increase lock-in and lower dropout robustness, possibly below inference-time copying; P3 the full arm gives the lowest onboarding regret, excludes the lemon within a few iterations, keeps backups competent and matches or beats MPT reward; P4 Thompson targeting beats uniform re-targeting at equal phi. Results that would change my judgment: no lock-in in P1 (problem absent); duel tie rates so high that posteriors do not separate; trial data not improving newcomers; ledger-only arm not worse than MPT (then the interaction claim fails). Resources: T0 on CPUs/one GPU; T1/T2 roughly 2-4x MPT's reported 4-GPU setups because of extra agents - to be confirmed.",
+    "failure_conditions": "1) Jointly trained MPT populations with clones or newcomers show no participation-driven lock-in (turn-share Gini stays low, clone capabilities stay equal, newcomers catch up unaided) - then the ledger only breaks ties. 2) Replica duels are too noisy: with short branches and dropped ties most duels are uninformative, so BT posteriors do not separate within the matched budget. 3) Trial advantages from truncated branches do not improve the trialist's held-out capability, or destabilise its training. 4) At matched FLOPs, re-targeting branches away from the runner-up hurts the winner's bid learning more than the ledger helps. 5) lambda>0 lowers reward relative to MPT because learned bids already encode quality (ledger redundant), and the ledger-only arm is not worse than MPT on lock-in (interaction hypothesis false). 6) Self-interested agents learn to recognise replicas and sabotage rivals' branches, or clones collude, so reputations stop tracking team-marginal value. 7) Wealth-ledger or MonoScale baselines match the full mechanism on onboarding and robustness.",
+    "scientific_potential": "Conditional. If P1 holds, the work adds (a) an understanding claim - in markets that train their participants, reputation must be paired with an off-trajectory evidence-and-experience channel or it hardens early luck into capability gaps - and (b) a cheap mechanism that reuses MPT's own replica machinery to supply that channel, enabling joint training of larger and open populations, which MPT lists as unexplored. Strongest grounds: the code-level fact that MPT trains only winners and branches only against the runner-up; TrueSkill's pessimistic-ranking / informative-matchmaking split; economic evidence that newcomers' records are under-produced public goods (Pallais, ridesharing study); EoM's own report that wealth-proportional allocation was unstable. Weakest link: whether duels are informative enough and whether lock-in is large in practice; the components (BT ratings, Thompson duels, fork advantages, conservative ranking) are individually known, so the contribution rests on the diagnosis, the lambda x phi interaction and the clone/newcomer results rather than on any single new estimator. Relative to the strongest related work (EoM, AgentLance, MonoScale, CRR) the increment is substantive only in the weight-training regime; if experiments show MPT's learned bids already prevent lock-in, the idea reduces to an onboarding heuristic and would not support a main-track paper. Experimental completeness is not yet assessed and no results exist."
+  }
+]

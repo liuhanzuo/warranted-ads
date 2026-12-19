@@ -1,0 +1,314 @@
+[
+  {
+    "title": "Karma-Paced Contestable Markets: turning MPT's turn auction into endogenous market segmentation, so identical generalist LLM agents find niches instead of one agent taking every turn",
+    "problem": "Core InsightPro problem: coop-marl-P0058 (35 supporting papers, returned by semantic search inside coop-marl this run): 'Cooperative agents struggle to establish and maintain a complementary division of labor: shared feedback and uniform updates suppress behavioral differentiation, fully independent learning hinders experience reuse, and nested reward structures make the marginal benefits of specialization difficult to assess.' Secondary: multi-agent-coordination-P0101 (49 papers; LLM multi-agent systems depend on predefined members, roles and connection structures) and multi-agent-coordination-P0130 (shared models with coarse role prompts cannot grow specialized capability); cross-domain caution: sparse-mixture-of-experts-P0124 (balanced usage does not guarantee non-redundant specialization). Why it matters here: market-based post-training (MPT, arXiv 2610.22322) gets its gains with Logger/Miner/Smith roles whose verbs are fixed by hand; the segmentation of the task is designed, not learned. If roles are removed (all agents start from one pooled-SFT generalist checkpoint and may use any verb), MPT has three features that make division of labor fragile, and this is the obstacle the idea targets (it is not the shared-parameter homogenization that P0058's library techniques address, because MPT agents already have separate parameters): (1) winner-trains coupling: only the acting agent gets gradient for a turn (MPT Eq. 2), so the auction decides who gets data; with identical initialization, early random advantages are amplified and, because LLM skills transfer across sub-tasks, the leader can win everywhere and starve the others (monopoly, a 'lazy agent' collapse to one learner); (2) a single shared body with one actor per turn has no individual capacity constraint, so absolute advantage decides every turn and Ricardo-style comparative advantage never bites; (3) a niche paradox: once niches form, turns become uncontested, but MPT trains bids only on contested turns (runner-up bid nonzero; the code by default keeps only the earliest cf_max_pairs=4 per iteration), so bid learning in niches freezes, lock-in becomes invisible, and under self-interested bidding an uncontested incumbent is a monopsonist that shades its bid, cutting the value passed upstream (Gemp et al., arXiv 2610.22201). Web check (Dec 2026): not solved for this setting. Evidence that the failure mode is real in LLM multi-agent RL: one agent runs the whole task while its partner idles (arXiv 2608.01425, Aug 2026); 'lazy agent' dominance (arXiv 2511.02303); MPT's own Fig. 6 shows the Logger taking ~80% of late-episode turns before RL even with verb restrictions. Counter-evidence: in Economy of Minds (arXiv 2606.02859 v2, App. G) a full-tool generalist did not monopolize among pre-existing specialists under prompt evolution. DISCO (arXiv 2609.36770) shows emergent specialization from identical agents, but every agent trains on all data (no winner-trains starvation). Whether weight-trained identical generalists in an MPT market monopolize or specialize is therefore open, and no method found in the search makes auction-allocated swarms specialize by comparative advantage while keeping niches contestable.",
+    "mechanism": "Karma-Paced Contestable Market (KPCM). Keep MPT's agents, bid grid {0,0.2,0.4,0.6,0.8} (0 = pass), participation rent 0.05, revenue-share settlement v_t = r_t + b_{t+1} v_{t+1}, credit_t = (1 - b_t) v_t with b_t = the winner's raw bid, per-agent REINFORCE, and Bradley-Terry bid training. The light platform (rules + ledger, no decisions) changes four things. R1 Paced clearing: each agent i has a publicly posted price level lambda_i (start 1); priority q_i = b_i / lambda_i; winner w_t = argmax_i q_i. lambda_i is clipped to [R^-1/2, R^1/2] (e.g. R = 2), so pacing can only reorder bids whose ratio is at most R: clear competence gaps are never overridden (efficiency guardrail). Credit settlement still uses raw bids, so MPT's validated credit semantics are untouched; only who acts changes. R2 Contest-weighted karma ledger: the winner pays karma c_t = lambda_w * max_{j != w} q_j (the critical paced bid, i.e. the least it needed to win; 0 if every other agent passed), redistributed equally to the other N-1 agents (conserved artificial currency). Uncontested niche wins cost nothing; head-to-head ('red ocean') wins are expensive; yielding earns karma. R3 Platform-side adaptive karma pacing: after each iteration, log lambda_i <- clip(log lambda_i + eta (E_i - I_i) / (mean_j E_j + eps)), E_i = karma spent, I_i = karma received. Because lambda_i scales i's priority uniformly over states, for fixed prices agent i wins exactly the states where b_i(s)/b_j(s) > lambda_i/lambda_j for every rival j: a threshold on bid ratios, i.e. the bang-per-buck rule of Fisher markets / first-price pacing equilibria. A uniformly stronger agent therefore keeps the segments where its relative edge is largest and cedes red-ocean segments where it is only marginally better; a perfectly segmented (uncontested) market is a fixed point that is never taxed. This is the opposite of count-based balancing (aux loss, bias balancing, utilization prices, 'conscience'), which taxes niche wins too and pushes toward equal counts. R4 Stratified contestability probes (Baumol): a fraction rho of turns, sampled uniformly over decision-step strata (not earliest-first), is forked. At contested turns the alternative actor is the runner-up (as MPT); at uncontested turns it is an entrant (a random agent that passed). Both branches run H turns under current policies (code default 4) and are scored by branch reward. Outputs: BT pairs at uncontested turns (entrant: enter vs pass; incumbent: bid level), so bid learning does not starve as specialization grows; optional 'trial experience' (entrant's branch tokens enter its action batch with weight omega) so data monopoly alone cannot sustain incumbency; and a lock-in statistic. R5 Public market report on the channel each iteration: lambda_i, karma balances, win shares by decision-step decile (label-free segments), contested-turn rate; included in bid prompts so agents can see where rivals are strong (positioning). Optional cheap-talk positioning notes are an ablation only. Marketing reading: segmentation = clusters of states revealed by who bids and what clears; targeting = karma scarcity forces each agent to spend where bang-per-buck is highest; positioning/differentiation = red-ocean wins are taxed, blue-ocean wins are free; antitrust = probes keep segments contestable and expose collusive market division (documented for LLM agents, arXiv 2410.00031). Mixed motives: actions are trained on each agent's own credit (local incentive); the private information is each agent's own competence carried in its bid; pacing makes contesting a segment carry an individual opportunity cost (higher lambda in one's own niche), aligning self-interested participation with a proportional-fair collective allocation. Insights borrowed (all returned by the InsightPro API this run): learning-auctions-pricing-I0247 (first-price pacing markets have a unique, Eisenberg-Gale-characterized equilibrium; source domain learning-auctions-pricing; papers 96538, 84240) -> pacing multipliers as the platform's posted prices; learning-auctions-pricing-I0359 (in repeated karma auctions with conserved currency, update the multiplier by expenditure minus redistributed income; paper 456204) -> R2/R3; learning-auctions-pricing-I0302 (dual variables of market constraints act as taxes/subsidies updated online; paper 302317) -> lambda as a public tax/subsidy rather than an allocation decision; coop-marl-I0167 (Diversity Through Exclusion: making occupied reward opportunities unattractive to other sub-policies creates niches; paper 457464) -> occupation should be priced, but softly and only when contested, since MPT's hard exclusion (winner-trains) can produce monopoly instead of niches; coop-marl-I0066 (specialization needs differentiated feedback and helps only when the task requires differentiation) -> random-allocation control and decomposability failure condition; multi-agent-coordination-I0159 (opportunity costs plus workload stop expert overload; paper 241525) -> decentralized price version of the same idea; sparse-mixture-of-experts-P0124 -> functional (not usage) specialization metric. Measurement: participation specialization Sp = NMI(acting agent; segment) and utilization U = H(acting agent)/log N (the pair used by DISCO, and Gorelick et al.'s division-of-labor index), HHI and max win share for monopoly; functional specialization via a cross-assignment matrix M[i,s] (return-to-go when agent i is forced to act on segment-s states) and Ricardian gain G_R = sum_s w_s max_i M[i,s] - max_i sum_s w_s M[i,s] (best per-segment assignment minus best single agent everywhere); lock-in L = P(entrant branch beats incumbent) over probes; market health (contested-turn rate, bid pairs per stratum, lambda dispersion); and a deregulation test (lambda := 1, probes off at evaluation) separating earned from imposed specialization.",
+    "previous_work": [
+      {
+        "title": "Learning Self-Orchestration in Decentralized Agent Swarms",
+        "url": "https://arxiv.org/abs/2610.22322",
+        "read_depth": "full text (local copy /scratch/arxiv_2610.22322/paper.txt: Sec. 1-5, App. A, B.1, D) plus official code (auction.py, engine.py, chain_base.py, counterfactual_collector.py/driver.py); abstract also fetched with the reading tool",
+        "source_location": "Sec. 2.1-2.3 (bidding, Eq. 1-3), Sec. 3.3.1 Fig. 6 (Logger ~80% of turns at step 120 before RL), App. B.1.4 bidding prompt with per-role verbs, App. D limitations; code: rent=0.05, all-pass reopen at 0.2, cf_max_pairs=4 earliest contested turns, cf_p=4",
+        "overlap": "The base system: sealed-bid turn auction, revenue-share bucket-brigade credit, counterfactual Bradley-Terry bid training. KPCM keeps all of it.",
+        "difference": "MPT hand-partitions roles (fixed verbs per agent), clears on absolute bids, trains bids only on contested turns, and has no rule against one agent taking all turns. KPCM removes roles (identical generalists), clears on paced bids with a contest-weighted karma ledger, adds stratified probes at uncontested turns, and measures division of labor."
+      },
+      {
+        "title": "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions",
+        "url": "https://arxiv.org/abs/2606.02859",
+        "paper_id": 202368,
+        "read_depth": "abstract and introduction start (reading tool, HTML chars 1439-5401) and the whole of Appendix G (chars 112317-121317)",
+        "source_location": "Abstract; Appendix G 'Why the Generalist Does Not Monopolize' (G.1-G.4)",
+        "overlap": "Auctions for the right to act with wealth transfers; asks whether a generalist monopolizes and finds it does not (its evolved prompt is diluted across sub-tasks, so specialists outbid it).",
+        "difference": "Prompt evolution with frozen weights, population selection/bankruptcy, and pre-existing specialists; no pacing or contestability rule. KPCM concerns weight-trained agents that all start as the same generalist, where winner-trains data coupling and skill transfer may favor monopoly; EoM's finding becomes the competing hypothesis tested by P1."
+      },
+      {
+        "title": "Decentralized LLM Workflows via Sequential Auctions",
+        "url": "https://arxiv.org/abs/2610.22201",
+        "read_depth": "abstract (reading tool) and HTML passages: Introduction (chars 5708-7508), contributions and Sec. 2-2.1 (chars 9123-12141)",
+        "source_location": "Abstract; Sec. 1 (perfect clones drive profit to zero; monopsony at any chain step collapses clearing prices and starves upstream agents); Sec. 2.1 sequential spot-market MDP and profit definition",
+        "overlap": "Self-interested agents bid for the right to act in a sequential chain; shows that both perfect competition and no competition fail and studies imperfect competition with 1st/2nd-price and credit-conserving Vickrey auctions.",
+        "difference": "Agents are given and heterogeneous; only bidding is learned (mirror descent, Thompson sampling, PPO), not action policies, so there is no endogenous specialization or winner-trains starvation. KPCM targets emergent segmentation from identical agents and uses their monopsony result as a stated risk for niche markets."
+      },
+      {
+        "title": "Emergent Specialization in Populations of Self-Supervised Collaborative Vision Experts Without a Shared Gate or Cross-Agent Gradients",
+        "url": "https://arxiv.org/abs/2609.36770",
+        "read_depth": "abstract (reading tool) and HTML: Introduction 'Approach and questions'/'Findings' (chars 8681-10281), Sec. 4.3-4.6 (chars 34094-37594)",
+        "source_location": "Abstract; Sec. 1 metric definition (specialization = NMI between best agent and latent domain, utilization = normalized entropy); Sec. 4.1 claim that random routing < solo < semantic routing; Sec. 4.4 population size, capacity, imbalance",
+        "overlap": "Identical agents develop a useful division of labor without a central gate; the Sp/U metric pair separates division of labor from collapse and from mere load balancing. KPCM adopts this metric pair and the random-allocation control.",
+        "difference": "Each DISCO agent trains on all data independently (no allocation-coupled training, so no starvation/monopoly), vision self-supervision, no auctions or prices. KPCM addresses the auction setting where allocation decides training data, adds functional (Ricardian) and contestability measures."
+      },
+      {
+        "title": "MoB: Mixture of Bidders",
+        "url": "https://arxiv.org/abs/2512.10969",
+        "read_depth": "abstract (reading tool) and HTML Sec. 1 start and Sec. 2.2-3.1 (chars 1610-3110, 7361-8861)",
+        "source_location": "Abstract; Sec. 2.3 (first auction-based expert routing claim); Sec. 3.1 overview",
+        "overlap": "Experts bid in VCG auctions for each data batch, only the winner trains, and specialization emerges without task labels; the forgetting (EWC) cost inside the bid acts as an opportunity cost.",
+        "difference": "Continual-learning MoE on Split-MNIST, one-shot batch allocation, no sequential credit chain, no budgets/pacing and no monopoly analysis. KPCM's opportunity cost is a posted market price driven by contested spending, in a sequential multi-LLM control setting."
+      },
+      {
+        "title": "Markets, Not Planners: Decentralized Orchestration of LLM Agents with Private Information",
+        "url": "https://arxiv.org/abs/2608.23867",
+        "read_depth": "abstract (reading tool) and HTML Sec. 1 (chars 3358-5858) and Sec. 4.2-4.3 (chars 21510-24010)",
+        "source_location": "Abstract; Sec. 4.2 'Specialization-aware allocation' (two-model market assigns 89.2%/77.6% of tasks by strength)",
+        "overlap": "Repeated labor market with private costs, public reputation, VCG-style payments; the market routes work to agents' specializations instead of one globally preferred agent.",
+        "difference": "Specializations pre-exist (different LLMs) and agents learn only through private notes, not weights; an allocator chooses winners. KPCM has no allocator decisions, identical initial agents and learned capabilities."
+      },
+      {
+        "title": "Pacing Equilibrium in First-Price Auction Markets",
+        "url": "https://arxiv.org/abs/1811.07166",
+        "read_depth": "abstract only (reading tool, chars 0-4000)",
+        "source_location": "Abstract",
+        "overlap": "Budget-management systems that scale each bidder's bids by a pacing multiplier; first-price pacing equilibria are unique, monotone, computable by the Eisenberg-Gale program, with small bidder regret. Basis of R1/R3.",
+        "difference": "Ad markets with fixed private values; no learning of the goods' values by the bidders, no capability formation. KPCM uses pacing to shape which capabilities form in co-learning agents."
+      },
+      {
+        "title": "To Spend or to Gain: Online Learning in Repeated Karma Auctions",
+        "url": "https://arxiv.org/abs/2403.04057",
+        "paper_id": 456204,
+        "read_depth": "abstract (reading tool) and InsightPro paper card",
+        "source_location": "Abstract; InsightPro entry learning-auctions-pricing-I0359 member evidence",
+        "overlap": "Artificial currency with redistribution; pacing multiplier updated by expenditure minus income; convergence and approximate Nash guarantees. Basis of R2/R3.",
+        "difference": "Users with stationary private valuations bidding for public resources; guarantees assume stationary competing bids. KPCM applies the rule on the platform side to co-learning LLM agents (non-stationary values), charging only contested wins."
+      },
+      {
+        "title": "Budget Pacing in Repeated Auctions: Regret and Efficiency without Convergence",
+        "url": "https://arxiv.org/abs/2205.08674",
+        "read_depth": "abstract only (reading tool)",
+        "source_location": "Abstract",
+        "overlap": "Gradient-based pacing dynamics achieve at least half of optimal liquid welfare even without converging, for first- and second-price auctions; supports a bounded efficiency cost of pacing.",
+        "difference": "Values fixed and exogenous; no specialization or learning of capabilities."
+      },
+      {
+        "title": "Training Small LLMs as Spatial Multi-Agent Policies",
+        "url": "https://arxiv.org/abs/2608.01425",
+        "read_depth": "abstract only (reading tool)",
+        "source_location": "Abstract (behavioral audits: reward rises while one agent runs the whole task and the partner idles)",
+        "overlap": "Direct evidence that RL-trained LLM agents with private adapters can collapse to one worker plus idlers.",
+        "difference": "Parallel spatial games with per-agent MAGRPO; no auction or anti-monopoly mechanism."
+      },
+      {
+        "title": "Predicting Multi-Agent Specialization via Task Parallelizability",
+        "url": "https://arxiv.org/abs/2503.15703",
+        "read_depth": "abstract only (reading tool)",
+        "source_location": "Abstract (Amdahl-style bound: specialization pays with task concurrency)",
+        "overlap": "Gives the condition under which specialization helps execution.",
+        "difference": "Predicts no execution benefit at unit concurrency, which is MPT's single-body setting; KPCM therefore claims only a learning-side benefit (capacity, interference, exploration) and tests it against a capacity-matched random-allocation control."
+      },
+      {
+        "title": "Diversity Through Exclusion (DTE): Niche Identification for Reinforcement Learning through Value-Decomposition",
+        "url": "https://arxiv.org/abs/2302.01180",
+        "paper_id": 457464,
+        "read_depth": "abstract (reading tool) and InsightPro paper card",
+        "source_location": "Abstract; InsightPro entry coop-marl-I0167",
+        "overlap": "Fitness-sharing-inspired exclusion: states visited by one sub-policy lose value for the others, producing niches.",
+        "difference": "Single agent with internal heads and hard exclusion; KPCM prices occupation softly and only when contested, among separate LLM agents in a market."
+      },
+      {
+        "title": "Unlocking the Power of Multi-Agent LLM for Reasoning: From Lazy Agents to Deliberation",
+        "url": "https://arxiv.org/abs/2511.02303",
+        "read_depth": "abstract only (reading tool)",
+        "source_location": "Abstract",
+        "overlap": "Identifies and theoretically explains one agent dominating while the other contributes little in multi-agent LLM RL.",
+        "difference": "Fixed meta-thinker/reasoner roles, fix by causal-influence measurement and a deliberation reward; no market or pricing."
+      },
+      {
+        "title": "Celebrating Diversity in Shared Multi-Agent Reinforcement Learning",
+        "url": "https://arxiv.org/abs/2106.02195",
+        "paper_id": 171627,
+        "read_depth": "InsightPro paper card only (thesis/problem/insight fields)",
+        "source_location": "InsightPro record 171627",
+        "overlap": "Identity-dependent diversity objective to escape homogenization; a standard specialization baseline.",
+        "difference": "Shared-parameter value-based MARL with intrinsic diversity reward; KPCM uses prices in an auction instead of diversity rewards."
+      }
+    ],
+    "novelty_check": {
+      "search_queries": [
+        "Opening (web 1/3): arXiv-HTML newest-first 'emergent specialization LLM agents reinforcement learning', '\"division of labor\" LLM agents', '\"economy of minds\"', 'survey multi-agent reinforcement learning large language models training'; built-in WebSearch x4 (emergent role specialization; auction task allocation learned bidding; symmetry breaking homogeneous LLM agents; Economy of Minds); DataCite x1; arXiv API, OpenAlex and Semantic Scholar all HTTP 429.",
+        "Cross-check (web 2/3): arXiv-HTML 'self-orchestration bidding agents', '\"market-based\" LLM agents specialization', '\"pacing equilibrium\" learning agents', '\"load balancing\" \"expert specialization\" mixture-of-experts', '\"response threshold\" \"division of labor\"', '\"comparative advantage\" multi-agent reinforcement learning specialization', 'budget-constrained auction LLM agents division of labor', '\"bucket brigade\" agents', 'Hayek auction LLM agents', 'karma auctions artificial currency', '\"Fisher market\" multi-agent reinforcement learning', '\"market-based post-training\"', 'niche identification exclusion reinforcement learning diversity'; Crossref title lookups (response threshold, wasp-like agents, normalized mutual entropy DOL, conscience, Price Equilibrium Routing, Rosen 1983, GT-PMARL); WebSearch x5 (MoE routing as market; identical LLM agents monopoly; budget pacing specialization; ABM learning-by-doing specialization; post-training auction right to act budget/pacing/karma); citing lookups for 2606.02859, 2302.01180, 2610.22322 failed (429).",
+        "Final (web 3/3): see final_search (10 groups)."
+      ],
+      "closest_work": "Inside InsightPro: 《202368》 Economy of Minds (auction economy of LLM agents; App. G generalist does not monopolize) and 《457464》 DTE (niche identification by exclusion); mechanism sources 《96538》 FPPE inference, 《456204》 karma pacing, 《302317》 Fisher taxes/subsidies. Outside the library and closer to the core contribution: MPT (arXiv 2610.22322, Oct 2026; base system, hand roles), Gemp et al. (arXiv 2610.22201, 15 Oct 2026; self-interested sequential auctions, monopsony failure), MoB (arXiv 2512.10969, Nov 2025; auction routing where only the winner trains, emergent specialization), DISCO (arXiv 2609.36770, Sep 2026; emergent specialization from identical agents and the Sp/U metrics), and count/utilization-price MoE balancing (aux-loss-free bias 2408.15664; Price Equilibrium Routing, Springer 2025; feedback-control balancing 2611.09252).",
+      "already_done_test": "Compared research question, core operation, mechanism and conclusion. (a) 'Make identical agents specialize' is done in DISCO (no auctions; all agents train on all data) and in role-emergence MARL (ROMA/EOI/CDS, shared parameters); not in an auction market where allocation decides training data. (b) 'Auction allocation with winner-trains yields specialization' is done in MoB (single-step MoE routing, VCG, EWC opportunity cost) and implicitly in MPT/EoM; none prices contested occupation or keeps niches contestable. (c) Pacing multipliers, karma redistribution and count-based price balancing exist (ad auctions, artificial-currency allocation, MoE). No found work uses contest-weighted karma pacing to turn absolute-advantage allocation into comparative-advantage segmentation of co-learning agents, nor uses counterfactual entry probes at uncontested turns to keep bid learning and contestability alive. (d) The measurement components (NMI/entropy, HHI) are prior art (DISCO; Gorelick et al. 2004); the Ricardian-gain and deregulation tests were not found in the searched sources. Verdict: core combination not found as already done; individual parts are known.",
+      "remaining_contribution": "1) A diagnosis specific to auction-based post-training: winner-trains coupling + no individual capacity constraint in a single-body swarm + niche paradox (bid learning and upstream credit starve once niches form), with predictions testable from MPT-style logs. 2) The KPCM allocation rule: contest-weighted, redistributed karma with platform-side pacing, which yields a comparative-advantage (bang-per-buck) threshold allocation, leaves genuine niches untaxed, and bounds per-turn distortion by the clip R. 3) Stratified contestability probes at uncontested turns that keep BT bid learning supplied, give entrants trial experience, and expose inefficient lock-in or collusive market division. 4) A measurement protocol separating participation from functional specialization (Ricardian gain) and earned from imposed specialization (deregulation test), plus an alignment-gap test between cooperative and self-interested bid training.",
+      "unresolved_risks": [
+        "OpenAlex (daily quota exhausted, retry-after ~14.5 h) and Semantic Scholar (429) were unavailable for the whole run; citation-forward checks of MPT, EoM and DTE could not be run; economics/OR journal work on budgets inducing specialization in learning agents may exist unseen.",
+        "Very recent MPT follow-ups (after Oct 2026) may not be indexed by arXiv keyword search yet.",
+        "The premise may fail: identical generalists in MPT might specialize spontaneously (EoM App. G dilution argument), making pacing unnecessary.",
+        "Pacing guarantees (FPPE uniqueness, karma convergence, liquid-welfare bounds) assume fixed or stationary values; co-learning makes values non-stationary and lambda dynamics could oscillate.",
+        "Single-body tasks have no execution benefit from specialists (parallelizability bound); gains must come from learning capacity/interference and may be small, or come from capacity use rather than specialization.",
+        "Monopsony shading in uncontested niches (Gemp et al.) can starve upstream credit under self-interested bidding; KPCM's probes detect it but a settlement fix (e.g. a competitive-price floor from probes) is not yet specified.",
+        "Specialization can reduce exploration of some agents and later hurt the group (arXiv 2612.07273); probes are hypothesized but not shown to prevent this.",
+        "Probe rollouts cost FLOPs; at matched compute the benefit may vanish.",
+        "Several sources were read at abstract depth only (FPPE, karma, Gaitonde et al., parallelizability, PA-MAGRPO, lazy agents); Price Equilibrium Routing, aux-loss-free balancing and the MoE specialization papers were seen only as search snippets."
+      ],
+      "final_search": [
+        {
+          "group": 1,
+          "source": "arXiv (arxiv.org/search HTML, curl)",
+          "sort": "newest first",
+          "query": "contestable markets learning agents",
+          "candidates": "2611.14974 (open frontier challenge payments), 2103.08529 (Learning in Markets: greed leads to chaos, following the price is right), 1307.2569",
+          "judgment": "No contestability mechanism for learning agent swarms. 2103.08529 (abstract read) supports a price-following (proportional-response-like) platform update over agent-side gradient ascent."
+        },
+        {
+          "group": 2,
+          "source": "arXiv (HTML, curl)",
+          "sort": "newest first",
+          "query": "rich-get-richer specialization auction agents",
+          "candidates": "none",
+          "judgment": "No hits; not evidence of novelty."
+        },
+        {
+          "group": 3,
+          "source": "arXiv (HTML) + Crossref",
+          "sort": "newest first (arXiv); relevance (Crossref)",
+          "query": "\"competitive exclusion\" learning agents; niche differentiation competitive exclusion learning agents division of labour market",
+          "candidates": "arXiv: none for the quoted phrase (an OR variant returned unrelated Dec 2026 papers); Crossref: ecology/labour economics titles only",
+          "judgment": "Ecology phrasing (neighbouring field) found no learning-agent mechanism equivalent to contest-weighted pricing."
+        },
+        {
+          "group": 4,
+          "source": "arXiv (HTML)",
+          "sort": "newest first",
+          "query": "mixture of experts auction routing; auction routing experts specialization winner trains",
+          "candidates": "2512.10969 MoB: Mixture of Bidders (abstract and Sec. 2-3 read)",
+          "judgment": "Closest MoE-side mechanism (auction + winner trains + emergent specialization), but no budgets/pacing, no sequential credit, no monopoly analysis. Listed in previous_work."
+        },
+        {
+          "group": 5,
+          "source": "arXiv (HTML)",
+          "sort": "newest first",
+          "query": "auxiliary-loss-free load balancing bias; price-based load balancing experts dual variable specialization",
+          "candidates": "2408.15664 (aux-loss-free bias balancing), 2611.09252 (MoE load balancing as feedback control, Nov 2026), 2604.23036",
+          "judgment": "Count/utilization-based price or bias control exists in MoE (neighbouring field). KPCM's increment is charging only contested wins (critical paced price) and redistributing karma, so niches are untaxed; count-based balancing is a required baseline."
+        },
+        {
+          "group": 6,
+          "source": "WebSearch (built-in)",
+          "sort": "engine relevance",
+          "query": "\"proportional fair\" scheduling analogy agent selection comparative advantage learning specialization \"multiuser diversity\" agents",
+          "candidates": "wireless PF scheduling papers only (argmax rate/average rate; log-utility)",
+          "judgment": "Wireless (neighbouring discipline) has the same 'best relative to own baseline' rule but no use for learning-agent specialization was found."
+        },
+        {
+          "group": 7,
+          "source": "WebSearch (built-in) + arXiv (HTML)",
+          "sort": "engine relevance; relevance",
+          "query": "LLM agent swarm market specialization contested turns counterfactual probe entrant incumbent lock-in; Strategic Collusion of LLM Agents Market Division",
+          "candidates": "2612.19908 ReflexiveMarket (trading testbed), 2610.37448, 2410.00031 (LLM agents spontaneously divide commodity markets)",
+          "judgment": "No entrant-probe mechanism; 2410.00031 supports the collusive-market-division risk that probes target."
+        },
+        {
+          "group": 8,
+          "source": "arXiv (HTML)",
+          "sort": "newest first",
+          "query": "emergent specialization identical agents; \"lazy agent\" multi-agent LLM reinforcement learning",
+          "candidates": "2612.07273 (cooperative agents specialize more but explore less, 4 Dec 2026), 2609.36770 DISCO, 2511.02303 lazy agents, 2606.23764",
+          "judgment": "Confirms the failure modes (lazy/monopoly; specialization reducing exploration) and the measurement prior art (DISCO). None proposes pricing/contestability for auction swarms."
+        },
+        {
+          "group": 9,
+          "source": "arXiv (HTML)",
+          "sort": "newest first",
+          "query": "proportional response dynamics agents learning allocation; karma agents reinforcement learning",
+          "candidates": "none",
+          "judgment": "No hits; not evidence of novelty."
+        },
+        {
+          "group": 10,
+          "source": "OpenAlex (web_search.py), Semantic Scholar (curl), DataCite",
+          "sort": "relevance",
+          "query": "karma pacing auction specialization agents (OpenAlex); auction budget pacing emergent specialization multi-agent reinforcement learning (S2); auction division of labor learning agents (DataCite)",
+          "candidates": "OpenAlex HTTP 429 (daily quota of shared IP exhausted, retry-after 52219 s); Semantic Scholar HTTP 429; DataCite 0 results",
+          "judgment": "OpenAlex and Semantic Scholar could not be checked in this run; journal/economics literature indexed mainly there is a residual gap, partly covered by Crossref title lookups and built-in web search."
+        }
+      ],
+      "closest_outside_library": "Gemp et al., 'Decentralized LLM Workflows via Sequential Auctions' (arXiv 2610.22201, 15 Oct 2026): overlap = self-interested agents bidding for the right to act in a chain, analysis of competition levels and monopsony collapse; difference = given heterogeneous agents, only bids learned, no specialization dynamics or pricing of contested occupation. Also close: MoB (arXiv 2512.10969, 30 Nov 2025; auction routing with winner-only training and emergent specialization, no budgets/sequential credit) and DISCO (arXiv 2609.36770, 29 Sep 2026; emergent specialization from identical agents and the Sp/U metric pair, no auction/allocation-coupled training). The base system MPT (arXiv 2610.22322) is itself outside the library. These outside works are closer to the core contribution than the closest library work (EoM, 《202368》).",
+      "library_web_crosscheck": [
+        {
+          "entry_or_paper_id": "coop-marl-P0058 (core problem)",
+          "library_says": "Division of labor is hard: uniform feedback and shared gradients suppress differentiation; techniques ROMA, LDSA, LIIR, HPS etc.",
+          "web_found": "Still open for LLM agents: one agent runs the task while the partner idles (arXiv 2608.01425, 2 Aug 2026); lazy-agent dominance (arXiv 2511.02303, Nov 2025); DISCO shows identical agents specialize when all train on all data (arXiv 2609.36770, 29 Sep 2026); EoM App. G: generalist does not monopolize among specialists under prompt evolution (arXiv 2606.02859 v2, 13 Oct 2026).",
+          "agree": "Partly. The problem persists, but the library's obstacle (shared parameters) does not apply to MPT, which already has separate parameters.",
+          "change": "Re-targeted the obstacle to allocation-coupled (winner-trains) training, absence of an individual capacity constraint in a single-body swarm, and the niche paradox; made 'monopoly or specialization?' falsifiable prediction P1."
+        },
+        {
+          "entry_or_paper_id": "multi-agent-coordination-P0101",
+          "library_says": "LLM multi-agent systems depend on predefined members, roles and connections.",
+          "web_found": "MPT (arXiv 2610.22322, Oct 2026) still hard-codes role verbs; AgentLance (arXiv 2608.23867, 24 Aug 2026) and Gemp et al. (arXiv 2610.22201, 15 Oct 2026) route among given heterogeneous agents.",
+          "agree": "Yes.",
+          "change": "Defined the target as removing hand roles from MPT while keeping its credit machinery."
+        },
+        {
+          "entry_or_paper_id": "sparse-mixture-of-experts-P0124",
+          "library_says": "Balanced expert usage does not guarantee non-redundant specialization.",
+          "web_found": "Hi-MoE (arXiv 2605.08292, May 2026): strong load balancing can suppress specialization; Advancing Expert Specialization (arXiv 2505.22323): aux balancing loss causes overlap; DBES (arXiv 2605.18498): evaluations conflate load balancing with functional specialization; MoE balancing as feedback control (arXiv 2611.09252, Nov 2026) remains count-based (search-result abstracts).",
+          "agree": "Yes.",
+          "change": "Chose contest-weighted karma pricing instead of count-based balancing; added functional Ricardian-gain metric; count-based balancing becomes a required baseline."
+        },
+        {
+          "entry_or_paper_id": "coop-marl-I0066",
+          "library_says": "Specialization can be induced by roles, identity conditioning, diversity rewards; benefits limited when tasks do not require differentiation.",
+          "web_found": "Specialization pays with task parallelizability (arXiv 2503.15703, Mar 2025); MARL helps when subtasks are independent (arXiv 2602.08272, Feb 2026); DISCO: random routing underperforms a solo generalist while semantic routing beats it (2609.36770).",
+          "agree": "Yes, with a sharper condition: at unit concurrency (one body) execution gains nothing from specialists, so the benefit must be on the learning side.",
+          "change": "Added a capacity-matched random-allocation control, the decomposability failure condition, and kept identity/diversity rewards (EOI/CDS) as baselines, not the mechanism."
+        },
+        {
+          "entry_or_paper_id": "coop-marl-I0167 (paper 457464, DTE)",
+          "library_says": "Exclusionary value updates among sub-policies avoid premature convergence and create niches.",
+          "web_found": "Abstract (arXiv 2302.01180, Feb 2023) confirms a fitness-sharing-inspired loss; citing lookup failed (OpenAlex and Semantic Scholar 429); arXiv keyword search found no later work.",
+          "agree": "Partly: MPT already has hard exclusion (only the winner trains), which can yield monopoly when skills transfer.",
+          "change": "Exclusion is implemented as a price charged only for contested occupation (R2), not as hard exclusion."
+        },
+        {
+          "entry_or_paper_id": "learning-auctions-pricing-I0247 (papers 96538, 84240)",
+          "library_says": "First-price pacing equilibria are unique, Eisenberg-Gale characterized, estimable with confidence intervals.",
+          "web_found": "Conitzer et al. (arXiv 1811.07166): uniqueness, monotonicity, EG computation, small regret; Gaitonde et al. (arXiv 2205.08674): pacing dynamics reach half of optimal liquid welfare without convergence; impossibility of simultaneous no-regret for pacing bidders in repeated second-price auctions (arXiv 2610.36666, 27 Oct 2026, abstract from search listing); proportional response converges in Fisher markets while gradient ascent can be chaotic (arXiv 2103.08529).",
+          "agree": "Yes for fixed values; the guarantees do not cover co-learning agents whose values change.",
+          "change": "First-price-style paced clearing, platform-side multiplicative (price-following) update rather than agent-side gradient bidding, clip guardrail R, and an explicit lambda-instability failure condition."
+        },
+        {
+          "entry_or_paper_id": "learning-auctions-pricing-I0359 (paper 456204)",
+          "library_says": "In karma auctions with conserved currency, update multipliers by expenditure minus redistributed income.",
+          "web_found": "Abstract (arXiv 2403.04057, AAMAS 2025): asymptotic single-user optimality under stationary competing bids, convergent dynamics, approximate Nash for many users.",
+          "agree": "Yes.",
+          "change": "Adopted conserved karma and the spend-minus-income update, applied by the platform; flagged non-stationarity as a risk."
+        },
+        {
+          "entry_or_paper_id": "learning-auctions-pricing-I0302 (paper 302317)",
+          "library_says": "Dual variables of market constraints become taxes and subsidies implementable online; welfare side effects possible.",
+          "web_found": "Abstract (arXiv 2210.02586, Oct 2022): taxes/subsidies computable online without private valuations; some constraints give few guarantees about who gains.",
+          "agree": "Yes.",
+          "change": "lambda is framed and published as a tax/subsidy rule (keeps the platform decision-free); per-agent welfare side effects added to risks."
+        },
+        {
+          "entry_or_paper_id": "multi-agent-coordination-I0159 (paper 241525, GT-PMARL)",
+          "library_says": "Opportunity costs plus workload in allocation avoid expert overload and junior idleness.",
+          "web_found": "Crossref confirms ACL Findings 2026 (doi 10.18653/v1/2026.findings-acl.1920); full text not read.",
+          "agree": "Not checkable beyond the card.",
+          "change": "None; cited as a centralized analog of the decentralized price mechanism."
+        },
+        {
+          "entry_or_paper_id": "paper 202368 (Economy of Minds)",
+          "library_says": "Auctions, payments to predecessors and economic selection let weak agents form stronger collectives.",
+          "web_found": "arXiv 2606.02859 v2 (13 Oct 2026) App. G: a full-tool generalist does not monopolize because its prompt is diluted; no follow-up found by arXiv keyword search (citation indexes unavailable).",
+          "agree": "Yes, and it provides a counter-hypothesis to the monopoly premise.",
+          "change": "P1 now tests monopoly vs. spontaneous specialization before claiming the mechanism is needed; failure condition F1."
+        }
+      ]
+    },
+    "experiment": "Status: nothing has been run; no results are claimed. Stage 0 (CPU-only, cheap): a stylized simulator of winner-trains learning-by-doing. S segments, N agents, skill theta_{i,s} grows with own practice in s plus tau times practice elsewhere (cross-segment transfer) minus an interference term beta for breadth; bids are noisy monotone functions of skill. Sweep tau, beta, N, R under unpaced, count-balanced and KPCM clearing. Predicted: unpaced -> monopoly above a transfer threshold tau*; KPCM -> stable segmentation for tau < 1 with bounded loss; count-balanced -> balanced but weakly aligned when tau is high; Ricardian gain > 0 only when beta > 0. Stage 1 (pilot, GPU job, undecided budget): MPT deep-research setting (3 gemma-4-E2B agents, OpenResearcher) with all agents from one pooled-SFT checkpoint and an any-tool prompt. Arms: hand-role MPT (reference); generalist MPT; + count-based balancing (utilization price / bias); KPCM without probes; full KPCM; random allocation (capacity-matched, no specialization); EOI/CDS-style diversity reward; monolithic RL. FLOP-matched as in MPT (probe rollouts counted). Stage 2: Iron Pickaxe crafting, where tech-tree stage gives segment labels for analysis only. Metrics: return (train and held-out); Sp = NMI(acting agent; segment), U, HHI, max share; cross-assignment matrix M and Ricardian gain G_R; lock-in L; contested-turn rate and BT pairs per decision-step stratum; deregulation gap (lambda := 1, probes off); dropout robustness. Mixed-motive variant: label bid pairs by each agent's own branch credit instead of team branch return; alignment gap = return(cooperative) - return(self-interested), per arm. What separates explanations: random allocation vs KPCM (capacity vs specialization); count-based vs KPCM (does contest-weighting matter); deregulation (earned vs imposed); probes on/off (contestability and bid-learning starvation); generalist MPT seeds (is the dominant agent's identity seed-dependent, i.e. lock-in by early noise). Would revise the judgment if: generalist MPT already reaches high Sp, high U and positive G_R; count-based matches KPCM; random allocation matches KPCM; or deregulation raises return. Undecided: segment labels for deep research (tool phase vs embedding clusters), H, rho, eta, R, omega, seed count (>=3), whether trial experience is on by default, and compute (roughly one MPT-scale run per arm and seed).",
+    "failure_conditions": [
+      "F1: Generalist-init MPT without pacing already specializes (high Sp and U, G_R > 0) in most seeds and does not monopolize; then the targeted failure mode does not occur and KPCM adds at most speed.",
+      "F2: KPCM raises Sp/U but G_R stays near 0 and return falls: segmentation is imposed without functional benefit (task not decomposable at the learning level).",
+      "F3: Count-based balancing (utilization price, bias balancing, conscience) matches KPCM on Sp, G_R and return: contest-weighting is unnecessary.",
+      "F4: Capacity-matched random allocation matches KPCM: the gain is capacity utilization, not specialization.",
+      "F5: In the deregulation test (lambda := 1, probes off) allocation snaps back to one agent and return rises: pacing imposed costly specialization.",
+      "F6: lambda dynamics oscillate or diverge under co-learning (no settling of karma flows), destabilizing training.",
+      "F7: At matched FLOPs, probe rollouts cost more than they return.",
+      "F8: The lock-in statistic L stays high (entrants beat incumbents) despite probes, or specialist exploration collapses as in arXiv 2612.07273.",
+      "F9: Under self-interested bid training, KPCM's alignment gap is not smaller than unpaced MPT's (pacing does not align local incentives)."
+    ],
+    "scientific_potential": "Conditional, moderately high. If the premise (P1: generalist MPT drifts toward monopoly via winner-trains lock-in) holds, KPCM would give auction-based post-training a way to learn its own division of labor instead of inheriting hand-designed roles, which is the main limitation of MPT and of the library's problems coop-marl-P0058 / multi-agent-coordination-P0101. It would also contribute a transferable understanding: when allocation decides training data, the clearing rule shapes which capabilities form, and charging only for contested occupation converts absolute-advantage allocation into comparative-advantage segmentation. The measurement protocol (Ricardian gain, deregulation test, contestability probes) would be reusable for any market-based or routed multi-agent system. Strongest grounds: documented monopoly/lazy-agent collapses in LLM MARL; the bang-per-buck property of pacing equilibria; karma pacing with conserved currency; MoE evidence that count balancing suppresses specialization; DISCO's evidence that specialization, not population size, drives gains. Weakest link: whether specialization helps a single-body, unit-concurrency task at all (the parallelizability bound says not for execution), so the benefit rests on learning-side capacity and interference effects that are unmeasured for 2-8B LLM agents. Second weakest: pacing theory assumes fixed values. Relative to the closest work (MPT, EoM, Gemp et al., MoB, DISCO) the increment is a specific mechanism plus diagnosis rather than a new paradigm; it is enough for a paper if P1 and at least P2/P3 (KPCM beats count balancing and random allocation on return and G_R) hold; if P1 fails, the remaining paper is a negative/diagnostic result about spontaneous specialization in MPT, which is still informative but smaller. Experimental completeness is separate: the stylized simulation is cheap; the full LLM study needs several MPT-scale runs."
+  }
+]

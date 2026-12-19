@@ -1,0 +1,825 @@
+[
+  {
+    "title": "Audited Ad Rank: quality-weighted second-price revenue sharing with counterfactually audited quality scores for mixed-motive market-based post-training of LLM agent swarms",
+    "problem": "Core InsightPro problems (all returned by the API in this run): (1) learning-auctions-pricing-P0123 (7 supporting papers): online selection with strategic participants cannot reconcile learning efficiency with truthful reporting because participants manipulate feedback, costs and bids, coupling exploration, allocation and payments. In an MPT swarm (arXiv 2610.22322) the rules-and-ledger platform would have to learn which agent is good at which kind of turn while the agents both bid strategically and generate the feedback (they play the continuation that scores everyone). (2) multi-agent-coordination-P0146 (15 papers): RL for LLM multi-agent collaboration cannot separate member contributions; the shared reward lets strong members mask others' errors. (3) multi-agent-coordination-P0172 (2 papers): in multi-LLM social dilemmas individuals bear costs while benefits are shared, so self-interest spreads. Importance: MPT couples who-acts and credit through one number, the revenue-share bid; it only works because bids are trained cooperatively (Bradley-Terry preferences judged by team return in counterfactual branches). In the user's semi-decentralised mixed-motive setting (public channel, rules-and-ledger platform, private information and local incentives) agents optimise their own credit, and a price system that is not incentive compatible stops carrying information. Obstacle (verified in paper and code): the share bid is rank AND price (first price; auction.py clear_auction, engine.py _act_and_book); with the winner-only rent rho=0.05 a self-interested agent with continuation value V will give up to 1-rho/V, so every agent with V>=0.25 saturates the 0.8 top level and allocation falls to random tie-breaks (ties at 0.8 already appear in MPT's Deep Research case, Table 6, decisions 2-3); a first-price share lets a winner over-bid to kick credit back to an allied predecessor; and the code records that self-interested REINFORCE bid up useless turns when the rent was symmetric (engine.py comment). Existing quality-aware LLM auctions (Agora 2607.09600, SALE 2602.02751) trust self-reported or peer-assessed quality, use no payments and do not train agents. Status after web check: truthful quality-learning mechanisms exist for one-shot ad/LLM-provider selection (2002.11349, 2403.00845, 2602.14476, 2609.28322); a second-price cash-bid bucket brigade exists for self-interested RL primitives (Chang et al. ICML 2020, 2007.02382); sequential cash auctions among self-interested frozen LLM agents were studied in 2610.22201 (Oct 2026), which found that second-price and critical-value payments starve upstream agents (monopsony) and fell back to first price, naming LLM fine-tuning on market profit and collusion robustness as future work; a quality-weighted second-price auction hardened against language manipulation of the quality input by bid-independent verification, lower-confidence scores and random audits appeared on 8 Dec 2026 (2612.12337, one-shot LLM advertising). The sequential, revenue-share, LLM-post-training, mixed-motive version with outcome-audited quality is, as far as the searches in SEARCH_LOG.md reached, still open but the window is narrow; OpenAlex was unavailable for the whole run (see novelty_check).",
+    "mechanism": "Audited Ad Rank (AAR) replaces MPT's 'highest share wins and pays its own share' with the sponsored-search rule. Per turn: ad rank AR_i = b_i * q_i(c_t)^alpha, where b_i in {0,0.2,...,0.8} is MPT's revenue-share bid (0 = pass), c_t a coarse ledger-visible context and q_i(c) an audited quality score; a phantom skip bidder with AR_skip = lambda * q_skip(c)^alpha acts as a quality-based reserve. Winner w = argmax AR; price share p_t = min(b_w, max(AR_(2), AR_skip) / q_w^alpha) (quality-weighted second price = single-slot GSP); settlement is MPT's bucket brigade with p in place of b: v_t = r_t + p_{t+1} v_{t+1}, winner credit (1-p_t) v_t - rho, predecessor receives p_t v_t. Payments stay contingent on realised value (a security bid), so the ledger is budget-balanced and bubble-free without the agent clones Chang et al. need. Quality score source: the platform forks the state at a bid-independent random fraction epsilon of turns (re-using MPT's snapshot/restore branch driver) and lets a random alternative act (another agent, or nobody); both branches continue under normal play for H turns; G = sum of environment rewards only (never bids, transfers or chat). Replicas are agent-blind. q_i(c) = shrinkage mean of audited G, normalised by the context mean (relative quality), floored, with a pessimistic prior for new identities; MPT's bid-selected contested branches enter with inverse-propensity weights; a parametric g_phi(c,i) is trained with a bid-weighted pairwise ranking loss. The q rule is published and reproducible from the ledger. Training: MPT's alternating schedule; action REINFORCE on the AAR credit; bid preferences judged by the bidder's OWN settled credit (self-interested regime) with MPT's team-return judgement as the cooperative control; a new incentive-alignment index IAI = P[sign(delta own credit) = sign(delta team return)] over counterfactual bid pairs. Idealised properties (my derivations, one turn, myopic agents, continuation fixed): P1 truthful share b* = 1 - c_i/W_i is weakly dominant for any alpha (monotone allocation + threshold price); P2 with alpha=lambda=1 and accurate q the winner's expected credit is min(V_w - V_(2), V_w - rho - V_skip), i.e. its advantage over the best alternative actor or skipping, so prices implement difference-reward credit without a central joint-action critic; P3 non-passing bids lie in [0.2,0.8], so an agent with q below 4^(-1/alpha) of an active rival can never buy the turn whatever its private bonus (alpha is the dial between agents' private information and the platform's verified track record); P4 the winner cannot kick credit back by over-bidding and a successor cartel can suppress the price only down to the skip reserve; P5 the predecessor is paid at least lambda*q_skip/q_w of realised value, i.e. the audited value of its state if nobody acts, whatever the number of competitors, which answers the monopsony failure of second-price/critical-value payments reported by 2610.22201 in shared-state tasks (not in strict pipelines where skipping destroys value). P2 is the turn-wise, myopic analogue of the Clarke / dynamic pivot (marginal contribution) mechanism of Bergemann & Valimaki (2010), with audited estimates in place of designer-computed values and value shares in place of cash. Ranking uses the lower confidence bound q_hat - beta*sigma (as in 2612.12337); because audits are drawn independently of q, the pessimistic bound does not starve exploration. Borrowed insights: learning-auctions-pricing-I0243 (CTR learning must be co-designed with ranking and payments; selection-bias correction) -> joint design and IPW; learning-auctions-pricing-I0408 (2602.14476: quality exploration isolated from bids + monotone allocation + threshold payments) -> bid-independent audits and threshold share price; learning-auctions-pricing-I0414 (2601.21839: pay marginal quality relative to runner-up) -> P2 transplanted from one-shot procurement to a sequential relay; learning-auctions-pricing-P0226 / paper 96202 (2306.01799: bid-weighted pairwise ranking loss) -> loss for g_phi; learning-auctions-pricing-I0174 (buyers manipulate the seller's estimates through bids) -> q and reserve never estimated from bids; learning-auctions-pricing-I0242 (coalitions in repeated second-price auctions) -> skip reserve and cartel red-team; coop-marl-I0142 (counterfactual/difference credit; inaccurate estimates distort) -> P2 and the main risk; multi-stakeholder-fairness-I0005 (remove the gain from reputation manipulation by game incentives) -> design goal for q; stackelberg-commitment-design-I0054 (commit to the mapping when followers can mislead a learner) -> published q rule; agentic-rl-I0108 (SALE) -> quality-aware scoring helps LLM routing, AAR adds prices, training and manipulation-resistance. Outside the library the mechanism borrows from Abrams & Schwarz 2007 (hidden-cost/quality terms in GSP make advertisers internalise user experience), Lahaie & Pennock 2007 (squashing exponent), DeMarzo-Kremer-Skrzypacz 2005 (equity/security bids) and Immorlica et al. 2005 (click-fraud-resistant CTR learning).",
+    "previous_work": [
+      {
+        "title": "Decentralized LLM Workflows via Sequential Auctions",
+        "url": "https://arxiv.org/abs/2610.22201",
+        "paper_id": "arXiv:2610.22201 (not in InsightPro library)",
+        "read_depth": "abstract + HTML chars 0-45,415 of 84,254 (introduction, model, payment rules, experiments, conclusion) via the reading tool",
+        "source_location": "arxiv.org/html/2610.22201: Sec. 3.2 (participation barrier and clone assumption), Sec. 3.4 (auction mechanisms under imperfect competition: first/second/CCV, monopsony), Sec. 5.1 (validating the monopsony failure), Sec. 7 (discussion, limitations, future work)",
+        "overlap": "Self-interested LLM agents bid turn by turn for workflow steps; first-price, second-price and critical-value payments compared; a central assessor LLM scores relevance; collusion robustness and fine-tuning LLM backbones on market profit listed as future work.",
+        "difference": "Cash bids from small MLP bidders over frozen LLMs; assessor score is a bidder feature, not a ranking/price factor; no audited quality, no revenue-share settlement, no team goal, no LLM training. Their negative result (second price/CCV starve upstream agents) is what AAR's audited skip reserve (P5) targets."
+      },
+      {
+        "title": "Decentralized Reinforcement Learning: Global Decision-Making via Local Economic Transactions (Chang et al., ICML 2020)",
+        "url": "https://arxiv.org/abs/2007.02382",
+        "paper_id": "arXiv:2007.02382 (not in library)",
+        "read_depth": "abstract + HTML chars 0-3,000, 14,648-30,648 and 44,000-58,296 of 81,408 (Sec. 3-5) via the reading tool",
+        "source_location": "arxiv.org/html/2007.02382: Vickrey auction and market MDP (Sec. 3-4); cloned Vickrey society and credit conservation (Sec. 5)",
+        "overlap": "Second-price (Vickrey) auctions in a bucket-brigade society of self-interested primitives; optimal policy is a Nash equilibrium.",
+        "difference": "Cash bids and clones needed for credit conservation; no quality score, no private incentives or public channel, no LLMs or post-training. AAR prices shares at the quality-weighted second price, which keeps the ledger balanced without clones."
+      },
+      {
+        "title": "Learning Self-Orchestration in Decentralized Agent Swarms (MPT)",
+        "url": "https://arxiv.org/abs/2610.22322",
+        "paper_id": "arXiv:2610.22322 (not in library)",
+        "read_depth": "full text (provided local copy /scratch/arxiv_2610.22322/paper.txt) + code (auction.py, engine.py, chain_base.py, counterfactual_driver.py, counterfactual_collector.py)",
+        "source_location": "Sec. 2.1 Eq. (1)-(2); Table 6 (Deep Research case study, 0.8 ties); code economy_engine/auction.py::clear_auction, rank_bids; engine.py::_act_and_book (rent comment); counterfactual_collector.py (cf_max_pairs=4, cf_p=4)",
+        "overlap": "Base mechanism: revenue-share bids, bucket-brigade settlement, counterfactual branches and Bradley-Terry bid training.",
+        "difference": "First price on bare bids, cooperative (team-return) bid training, no quality score; AAR changes ranking, price and bid objective and adds bid-independent audits."
+      },
+      {
+        "title": "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions",
+        "url": "https://arxiv.org/abs/2606.02859",
+        "paper_id": "arXiv:2606.02859 (not in library)",
+        "read_depth": "HTML chars 0-20,000 and 67,114-74,114 of 121,915 via the reading tool",
+        "source_location": "arxiv.org/html/2606.02859: method (first-price cash bucket brigade, wealth/bankruptcy); App. C.5 (cartels can persist)",
+        "overlap": "Hayekian market of LLM agents with bucket-brigade payments; reports persistent cartels.",
+        "difference": "First-price cash bids with fixed heuristics, no quality-weighted pricing, no audits, no gradient training of bids."
+      },
+      {
+        "title": "Truthful in Price, Grounded in Words: Proof-Carrying Context Auctions for LLM Advertising",
+        "url": "https://arxiv.org/abs/2612.12337",
+        "paper_id": "arXiv:2612.12337 (not in library; 8 Dec 2026)",
+        "read_depth": "abstract + HTML chars 0-9,000 and 15,000-24,000 of 43,465 (Sec. 1-2, 5-7) via the reading tool",
+        "source_location": "arxiv.org/html/2612.12337: Sec. 5 (bid-independent verification, LCB scores, critical price, random audit), Sec. 6 Theorems 2-4",
+        "overlap": "Quality-weighted second-price auction; shows the quality input is manipulable through language; bid-independent verification, lower-confidence scores and random audits with a deterrence condition.",
+        "difference": "One-shot advertiser auction; quality = relevance verified against a committed corpus, not outcome measured by counterfactual replay; bidders do not generate each other's feedback; no sequential credit, no training. AAR borrows the LCB score."
+      },
+      {
+        "title": "Test-Time Compute Games",
+        "url": "https://arxiv.org/abs/2601.21839",
+        "paper_id": "205969",
+        "read_depth": "abstract + HTML chars 0-12,000 and 80,154-86,154 of 195,392 (introduction; App. B quality-verification payment) via the reading tool; InsightPro entry learning-auctions-pricing-I0414",
+        "source_location": "arxiv.org/html/2601.21839: reverse second-price mechanism; App. B payment q_hat - V_(2), truthful quality reports weakly dominant",
+        "overlap": "Pays each provider its marginal quality over the runner-up so that compute investment aligns with welfare (the P2 logic).",
+        "difference": "One-shot procurement among providers; quality verified by the platform's own evaluation; no sequential relay, no shares, no agent training."
+      },
+      {
+        "title": "Truthful Reverse Auctions for Adaptive Selection via Contextual Multi-Armed Bandits",
+        "url": "https://arxiv.org/abs/2602.14476",
+        "paper_id": "458535",
+        "read_depth": "abstract via the reading tool + InsightPro entries learning-auctions-pricing-I0408 and -P0123 member evidence",
+        "source_location": "arxiv.org/abs/2602.14476 abstract; InsightPro learning-auctions-pricing-I0408",
+        "overlap": "Learns LLM-provider quality with a contextual bandit while keeping cost bids truthful by isolating exploration from bids and using threshold payments.",
+        "difference": "Single-shot selection; providers do not act sequentially on shared state nor score each other; cash payments; AAR adds share settlement, skip reserve and post-training."
+      },
+      {
+        "title": "Learning the Cost of Reliable Inference",
+        "url": "https://arxiv.org/abs/2609.28322",
+        "paper_id": "arXiv:2609.28322 (not in library)",
+        "read_depth": "abstract via the reading tool",
+        "source_location": "arxiv.org/abs/2609.28322 abstract",
+        "overlap": "Platform routes queries with a reverse second-price auction and learns provider quality, routing to the cheapest provider meeting a quality threshold.",
+        "difference": "Independent providers and single queries; quality is a threshold not a rank multiplier; no sequential credit or training."
+      },
+      {
+        "title": "Scaling Small Agents Through Strategy Auctions (SALE)",
+        "url": "https://arxiv.org/abs/2602.02751",
+        "paper_id": "102543",
+        "read_depth": "HTML chars 0-18,000 of 210,468 via the reading tool; InsightPro entry agentic-rl-I0108",
+        "source_location": "arxiv.org/html/2602.02751: Sec. 1-3 (cost-value scoring, peer assessment, auction memory; Che 1993 scoring auctions)",
+        "overlap": "Auction-style routing of LLM agents by a cost-quality score.",
+        "difference": "Central scoring rule with peer assessment, no payments, no incentive analysis, no training of bidders."
+      },
+      {
+        "title": "Agora: Enhancing LLM Agent Reasoning Via Auction-Based Task Allocation",
+        "url": "https://arxiv.org/abs/2607.09600",
+        "paper_id": "arXiv:2607.09600 (not in library)",
+        "read_depth": "abstract + HTML chars 0-19,000 of 54,214 via the reading tool",
+        "source_location": "arxiv.org/html/2607.09600v2: scoring rule p_hat^gamma - beta*C_norm; static and dynamic calibrator",
+        "overlap": "Ranks LLM agents by calibrated self-reported confidence and cost (a scoring auction).",
+        "difference": "Self-reported quality, no payments, no training, no manipulation analysis; AAR uses platform-audited outcomes instead (candidate C2 rejected)."
+      },
+      {
+        "title": "MarketBench: Evaluating AI Agents as Market Participants",
+        "url": "https://arxiv.org/abs/2604.23897",
+        "paper_id": "arXiv:2604.23897 (not in library)",
+        "read_depth": "abstract via the reading tool",
+        "source_location": "arxiv.org/abs/2604.23897 abstract",
+        "overlap": "Shows allocation from LLM self-reports diverges from full-information allocation because LLMs are miscalibrated about success and token use.",
+        "difference": "Benchmark, no mechanism; supports measuring quality by the platform rather than by reports."
+      },
+      {
+        "title": "Designing Truthful Contextual Multi-Armed Bandits based Sponsored Search Auctions",
+        "url": "https://arxiv.org/abs/2002.11349",
+        "paper_id": "456847",
+        "read_depth": "abstract via the reading tool; InsightPro entries learning-auctions-pricing-P0123 and -I0243",
+        "source_location": "arxiv.org/abs/2002.11349 abstract",
+        "overlap": "Truthful sponsored-search auction that learns CTRs (quality) while ranking by bid x CTR.",
+        "difference": "Advertisers do not create the clicks of rivals; no sequential relay, shares or training."
+      },
+      {
+        "title": "Pairwise Ranking Losses of Click-Through Rates Prediction for Welfare Maximization in Ad Auctions",
+        "url": "https://arxiv.org/abs/2306.01799",
+        "paper_id": "96202",
+        "read_depth": "abstract via the reading tool; InsightPro entry learning-auctions-pricing-P0226",
+        "source_location": "arxiv.org/abs/2306.01799 abstract",
+        "overlap": "Bid-weighted pairwise ranking loss for the quality model, which AAR adopts for g_phi.",
+        "difference": "Static CTR prediction, no strategic feedback generation."
+      },
+      {
+        "title": "Price of Anarchy of First-Price Auctions in Agentic Markets",
+        "url": "https://arxiv.org/abs/2610.20587",
+        "paper_id": "arXiv:2610.20587 (not in library)",
+        "read_depth": "abstract via the reading tool",
+        "source_location": "arxiv.org/abs/2610.20587 abstract",
+        "overlap": "Analyses first-price auctions among LLM agents and shows a competitive floor limits inefficiency.",
+        "difference": "Supports risk R7 (first price may be fine with many competitors); no quality weighting or training."
+      },
+      {
+        "title": "Ad Auction Design and User Experience (Abrams & Schwarz, WINE 2007)",
+        "url": "https://link.springer.com/chapter/10.1007/978-3-540-77105-0_56",
+        "paper_id": "doi:10.1007/978-3-540-77105-0_56",
+        "read_depth": "Springer chapter page (abstract) via the reading tool",
+        "source_location": "link.springer.com chapter page, abstract",
+        "overlap": "Quality/hidden-cost terms in GSP make advertisers internalise their externality on users: the economic template for q.",
+        "difference": "Ads, cash; no learning from counterfactual audits, no sequential relay."
+      },
+      {
+        "title": "Bidding with Securities: Auctions and Security Design (DeMarzo, Kremer & Skrzypacz 2005)",
+        "url": "https://www.nber.org/papers/w10891",
+        "paper_id": "doi:10.1257/0002828054825475",
+        "read_depth": "NBER abstract page via the reading tool",
+        "source_location": "nber.org/papers/w10891 abstract",
+        "overlap": "Theory of auctions where bids are securities (shares) of the realised value, as in MPT's revenue-share bids.",
+        "difference": "One-shot sale of a project; no quality multiplier, no learning."
+      },
+      {
+        "title": "The Dynamic Pivot Mechanism (Bergemann & Valimaki, Econometrica 2010)",
+        "url": "https://doi.org/10.2139/ssrn.1521685",
+        "paper_id": "doi:10.2139/ssrn.1521685 (SSRN version)",
+        "read_depth": "bibliographic record only (Semantic Scholar bulk search, Crossref); publisher pages returned 403 / bot challenge, so content not read in this run",
+        "source_location": "S2 bulk search s2_f6_counterfactual_difference_auction; Crossref x10_crossref_dynamic_pivot",
+        "overlap": "Dynamic marginal-contribution payments give efficiency and periodic incentive compatibility; P2 is its myopic, turn-wise analogue.",
+        "difference": "Requires the designer to compute efficient values; cash; AAR estimates values from audits and pays in value shares. Treated as background knowledge, not verified here."
+      },
+      {
+        "title": "Counterfactual Credit Policy Optimization for Multi-Agent Collaboration (CCPO)",
+        "url": "https://arxiv.org/abs/2603.21563",
+        "paper_id": "arXiv:2603.21563 (not in library)",
+        "read_depth": "abstract via the reading tool",
+        "source_location": "arxiv.org/abs/2603.21563 abstract",
+        "overlap": "Marginal-contribution (remove-the-agent) credit for collaborating LLMs.",
+        "difference": "Central reward construction for cooperative agents; no prices, bids or incentive analysis."
+      },
+      {
+        "title": "Error-Aware Reverse Auction Mechanism for Large Language Model Routing (EA-RAM)",
+        "url": "https://arxiv.org/abs/2608.12719",
+        "paper_id": "arXiv:2608.12719 (not in library)",
+        "read_depth": "abstract via the reading tool",
+        "source_location": "arxiv.org/abs/2608.12719 abstract",
+        "overlap": "Quality-aware reverse auction for LLM routing in which the quality term comes from providers' self-predicted acceptance probabilities combined with noisy center evaluations; IC in the reduced-form score space.",
+        "difference": "Takes the opposite design choice to AAR (self-reported quality corrected for error vs platform-audited outcomes); one-shot routing, no sequential credit, no training of providers."
+      }
+    ],
+    "novelty_check": {
+      "search_queries": [
+        "[crosscheck] arxiv | sort: relevance | abs:\"Vickrey\" AND abs:\"society\" AND abs:\"reinforcement learning\" | ok, 0 hits (no paper contains all terms)",
+        "[crosscheck] arxiv | sort: date (newest first) | abs:\"incentive compatible\" AND abs:\"bandit\" AND abs:\"click-through\" | ok, 0 hits (no paper contains all terms)",
+        "[crosscheck] arxiv | sort: date (newest first) | abs:\"truthful\" AND abs:\"bandit\" AND abs:\"auction\" | ok, 10 hits",
+        "[crosscheck] arxiv | sort: date (newest first) | abs:\"counterfactual\" AND abs:\"multi-agent\" AND abs:\"LLM\" AND abs:\"reinforcement learning\" | ok, 7 hits",
+        "[crosscheck] arxiv | sort: date (newest first) | abs:\"auction\" AND abs:\"multi-agent reinforcement learning\" AND abs:\"credit\" | ok, 1 hits",
+        "[crosscheck] arxiv | sort: relevance | abs:\"second-price\" AND abs:\"credit assignment\" | ok, 0 hits (no paper contains all terms)",
+        "[crosscheck] arxiv | sort: date (newest first) | abs:\"bucket brigade\" | ok, 38 hits",
+        "[crosscheck] arxiv | sort: date (newest first) | abs:\"quality score\" AND abs:\"agents\" AND abs:\"bid\" | ok, 0 hits (no paper contains all terms)",
+        "[crosscheck] arxiv | sort: relevance | abs:\"scoring auction\" AND abs:\"language model\" | ok, 0 hits (no paper contains all terms)",
+        "[crosscheck] arxiv | sort: relevance | abs:\"security\" AND abs:\"bids\" AND abs:\"equity\" AND abs:\"auction\" | ok, 0 hits (no paper contains all terms)",
+        "[crosscheck] arxiv | sort: date (newest first) | abs:\"self-orchestration\" AND abs:\"agents\" | ok, 7 hits",
+        "[final] citing via semanticscholar | sort: newest first | citing 2610.22201 | ok, 0 hits",
+        "[crosscheck] citing via semanticscholar | sort: newest first | citing 2607.09600 | ok, 1 hits",
+        "[final] openalex->semanticscholar (citing) | sort: newest first | citing 2007.02382 | FAILED: HTTP 429 rate limit",
+        "[crosscheck] citing via semanticscholar | sort: newest first | citing 2403.00845 | ok, 11 hits",
+        "[crosscheck] openalex->semanticscholar (citing) | sort: newest first | citing 2606.02859 | FAILED: HTTP 429 rate limit",
+        "[final] openalex->semanticscholar (citing) | sort: newest first | citing 2606.02859 | FAILED: HTTP 429 rate limit",
+        "[crosscheck] citing via semanticscholar | sort: newest first | citing 2610.22322 | ok, 1 hits",
+        "[crosscheck] citing via semanticscholar | sort: newest first | citing 2602.02751 | ok, 11 hits",
+        "[crosscheck] citing via semanticscholar | sort: newest first | citing 1706.09060 | ok, 33 hits",
+        "[crosscheck] citing via semanticscholar | sort: newest first | citing 2602.14476 | ok, 1 hits",
+        "[crosscheck] citing via semanticscholar | sort: newest first | citing 2601.21839 | ok, 6 hits",
+        "[crosscheck] crossref | sort: relevance | cloned Vickrey society decentralized reinforcement learning auction credit assignment | ok, 7538961 hits",
+        "[crosscheck] crossref | sort: relevance | quality-weighted auction multi-agent reinforcement learning task allocation incentive compatible | ok, 349384 hits",
+        "[final] datacite | sort: relevance | \"quality score\" auction LLM agents | ok, 1 hits",
+        "[final] datacite (arXiv DOI prefix 10.48550, via curl) | sort: date (DOI created, newest first) | titles.title:(procurement AND auction) AND descriptions.description:(LLM OR \"language model\") | ok, 0 hits",
+        "[final] datacite (arXiv DOI prefix 10.48550, via curl) | sort: date (DOI created, newest first) | (descriptions.description:(\"second-price\" OR Vickrey OR \"second price\")) AND descriptions.description:(agents) AND descriptions.description:(\"credit assignment\" OR \"bucket brigade\" OR \"revenue sharing\") | ok, 0 hits",
+        "[final] datacite (arXiv DOI prefix 10.48550, via curl) | sort: date (DOI created, newest first) | \"second-price\" \"credit assignment\" | ok, 0 hits",
+        "[final] datacite (arXiv DOI prefix 10.48550, via curl) | sort: date (DOI created, newest first) | (descriptions.description:(\"quality score\" OR \"quality-weighted\" OR \"quality-adjusted\")) AND descriptions.description:(auction) AND descriptions.description:(LLM OR \"language model\") | ok, 1 hits",
+        "[final] datacite (arXiv DOI prefix 10.48550, via curl) | sort: date (DOI created, newest first) | auction AND \"language model\" AND \"credit assignment\" | ok, 0 hits",
+        "[final] datacite (arXiv DOI prefix 10.48550, via curl) | sort: date (DOI created, newest first) | descriptions.description:\"quality score\" AND descriptions.description:auction | ok, 0 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"Hayek\" AND abs:\"auction\" AND abs:\"agents\" | ok, 1 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"Vickrey\" AND abs:\"LLM\" | ok, 7 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"reputation\" AND abs:\"auction\" AND abs:\"LLM\" | ok, 1 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"procurement\" AND abs:\"auction\" AND abs:\"LLM\" | ok, 5 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"second-price\" AND abs:\"revenue\" AND abs:\"multi-agent\" AND abs:\"credit\" | ok, 0 hits (no paper contains all terms)",
+        "[final] arxiv | sort: relevance | abs:\"quality score\" AND abs:\"multi-agent\" | ok, 29 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"counterfactual\" AND abs:\"auction\" AND abs:\"agents\" AND abs:\"bid\" | ok, 3 hits",
+        "[final] arxiv | sort: relevance | abs:\"difference rewards\" AND abs:\"auction\" | ok, 0 hits (no paper contains all terms)",
+        "[final] arxiv | sort: date (newest first) | abs:\"LLM agents\" AND abs:\"incentive compatible\" AND abs:\"auction\" | ok, 1 hits",
+        "[final] crossref | sort: relevance | equity auctions security bids second price heterogeneous investment costs efficiency | ok, 48471 hits",
+        "[final] crossref | sort: relevance | hold-up specific investment sequential production chain payments incentives | ok, 3374785 hits",
+        "[final] crossref | sort: relevance | sponsored search quality score advertiser manipulation click-through rate | ok, 4440792 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"second-price\" AND abs:\"LLM agents\" | ok, 5 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"revenue share\" AND abs:\"bid\" AND abs:\"agents\" | ok, 0 hits (no paper contains all terms)",
+        "[final] arxiv | sort: date (newest first) | abs:\"quality-weighted\" AND abs:\"auction\" | ok, 2 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"collusion\" AND abs:\"auction\" AND abs:\"language model\" | ok, 8 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"audit\" AND abs:\"auction\" AND abs:\"agents\" | ok, 9 hits",
+        "[final] arxiv | sort: date (newest first) | abs:\"sequential auctions\" AND abs:\"LLM\" | ok, 0 hits (no paper contains all terms)",
+        "[final] arxiv | sort: date (newest first) | abs:\"bidding\" AND abs:\"agent swarm\" | ok, 1 hits",
+        "[final] arxiv | sort: date | abs:\"subcontract\" AND abs:\"auction\" | ok, 0 hits (no paper contains all terms)",
+        "[final] arxiv | sort: date | abs:\"reverse auction\" AND abs:\"LLM\" | ok, 3 hits",
+        "[opening] openalex | sort: relevance | bucket brigade credit assignment economy of agents | FAILED: HTTP 429 rate limit",
+        "[opening] openalex | sort: relevance | survey auctions mechanism design large language model agents | FAILED: HTTP 429 rate limit",
+        "[opening] arxiv | sort: date (newest first) | abs:\"auction\" AND abs:\"LLM agents\" | ok, 25 hits",
+        "[opening] arxiv | sort: date (newest first) | abs:\"credit assignment\" AND abs:\"multi-agent\" AND abs:\"language model\" | ok, 38 hits",
+        "[opening] arxiv | sort: date (newest first) | abs:\"quality score\" AND abs:\"auction\" | ok, 3 hits",
+        "[opening] openalex | sort: relevance | generalized second price auction quality score | FAILED: HTTP 429 rate limit",
+        "[opening] crossref | sort: relevance | generalized second price auction quality score | ok, 2930190 hits",
+        "[opening] crossref | sort: relevance | survey mechanism design large language model agents | ok, 9505587 hits",
+        "[opening] datacite | sort: relevance | multi-agent reinforcement learning large language models survey | ok, 82 hits",
+        "[opening] semanticscholar (search API via curl) | sort: relevance | quality score ad auction manipulation | FAILED: HTTP 429 rate limit",
+        "[opening] arxiv | sort: date (newest first) | abs:\"ad auction\" AND abs:\"LLM\" | ok, 7 hits",
+        "[opening] arxiv | sort: date (newest first) | ti:survey AND abs:\"multi-agent\" AND abs:\"reinforcement learning\" AND abs:\"LLM\" | ok, 12 hits",
+        "[opening] openreview (notes/search API via curl) | sort: relevance | second-price auction credit assignment agents | ok, 0 hits",
+        "[crosscheck] semanticscholar (bulk API via curl) | sort: date (newest first) | \"quality score\" auction agents | ok, 4 hits",
+        "[final] semanticscholar (bulk API via curl) | sort: date (newest first) | (\"second-price\" | Vickrey) + (agents | \"multi-agent\") + (\"credit assignment\" | \"bucket brigade\") | ok, 1 hits",
+        "[final] semanticscholar (bulk API via curl) | sort: date (newest first) | (\"quality score\" | \"quality-weighted\" | \"quality-adjusted\") + auction + (\"LLM agents\" | \"language model agents\" | \"multi-agent\") | ok, 0 hits",
+        "[final] semanticscholar (bulk API via curl) | sort: date (newest first) | (\"revenue share\" | \"revenue-sharing\" | \"equity bid\" | \"security bid\") + auction + (agents | reinforcement) | ok, 8 hits",
+        "[final] semanticscholar (bulk API via curl) | sort: date (newest first) | (\"scoring auction\" | \"quality score\") + (manipulation | corruption | gaming) | ok, 243 hits",
+        "[final] semanticscholar (bulk API via curl) | sort: date (newest first) | (\"market-based\" | auction | bidding) + (\"post-training\" | \"self-orchestration\") + (LLM | agents) | ok, 8 hits",
+        "[final] semanticscholar (bulk API via curl) | sort: date (newest first) | (\"difference reward\" | \"difference rewards\" | \"marginal contribution\") + (auction | \"second-price\" | Vickrey) + (multi-agent | agents) | ok, 12 hits",
+        "[final] crossref | sort: relevance | The dynamic pivot mechanism Bergemann Valimaki | ok, 1616574 hits",
+        "[crosscheck] openalex | sort: relevance | generalized second price auction quality score | FAILED: HTTP 429 rate limit",
+        "[crosscheck] openalex | sort: relevance | bucket brigade credit assignment economy of agents | FAILED: HTTP 429 rate limit",
+        "[crosscheck] crossref | sort: relevance | revenue analysis of a family of ranking rules for keyword auctions | ok, 7639923 hits",
+        "[crosscheck] crossref | sort: relevance | ad auction design and user experience | ok, 3695720 hits",
+        "[crosscheck] crossref | sort: relevance | bidding with securities auctions and security design | ok, 3455536 hits",
+        "[crosscheck] crossref | sort: relevance | auctions with contingent payments overview | ok, 325441 hits",
+        "[crosscheck] crossref | sort: relevance | click fraud resistant methods for learning click-through rates | ok, 6860263 hits",
+        "[insightpro] domains (semantic): full research question -> learning-auctions-pricing (top), llm-strategic-negotiation, cooperation-norms, multi-agent-coordination, preference-reward-alignment, agentic-rl",
+        "[insightpro] domains (semantic): mixed-motive MARL credit assignment with LLM agents -> coop-marl, ..., learning-auctions-pricing",
+        "[insightpro] domains (semantic): sponsored search quality score ad rank GSP manipulation -> learning-auctions-pricing, ctr-prediction, stackelberg-commitment-design, multi-stakeholder-fairness",
+        "[insightpro] semantic insight/problem searches inside learning-auctions-pricing (3 queries), multi-agent-coordination, cross-domain (see raw/ip_sem_*.txt)",
+        "[insightpro] lexical searches: 'bucket brigade', 'Hayek machine', 'auction mechanism incentive' (names) -> no match"
+      ],
+      "closest_work": "Outside the library: Decentralized LLM Workflows via Sequential Auctions (arXiv 2610.22201, Oct 2026) - sequential 1st/2nd/CCV cash auctions among self-interested frozen LLM agents with a central assessor feature, monopsony failure of second price, fine-tuning and collusion robustness left as future work. For the quality-score half: Proof-Carrying Context Auctions (arXiv 2612.12337, 8 Dec 2026) - quality-weighted critical-price auction with bid-independent verification, LCB scores and random audits for LLM ads. For the settlement: Chang et al. ICML 2020 (2007.02382) - Vickrey bucket brigade with cash and clones; MPT (2610.22322) itself. Inside the library: 458535 (Truthful Reverse Auctions for Adaptive Selection via CMAB), 205969 (Test-Time Compute Games), 456847 / 95737 / 212317 (truthful CTR-learning ad auctions), 102543 (SALE).",
+      "already_done_test": "Quality-weighted ranking + critical price + bid-independent quality learning: done for one-shot ads and LLM providers (456847, 458535, 2609.28322, 2612.12337). Second-price bucket brigade: done with cash bids and clones (2007.02382). Sequential auctions among self-interested LLM agents with 1st/2nd/CCV: done with frozen LLMs and cash (2610.22201). Not found in 30+ query groups over arXiv (incl. newest-first), Semantic Scholar (bulk, newest-first, and citing), Crossref and DataCite: revenue-share bids priced at the quality-weighted second price inside a bucket-brigade settlement, quality learned from environment-verified counterfactual audits where bidders are also the continuation players, an audited skip reserve against monopsony, and post-training of LLM actions and bids on own credit in a mixed-motive team with an incentive-alignment index. Verdict: combination/transfer novelty, not a new principle.",
+      "remaining_contribution": "(1) Empirical: whether audited quality-weighted second pricing lets self-interested bid learning reach cooperative MPT performance (H1-H3) and reduces red-team gains (H5). (2) Measurement: the incentive-alignment index and the H0 diagnostic (are MPT's learned bids informative or just an effective discount of 0.8?). (3) Mechanism: the audited skip reserve as a subsidy-free answer to the monopsony failure of second-price/CCV in shared-state tasks; agent-blind audit replicas for settings where bidders generate each other's feedback. The theory (P1-P5) is short and standard and should be presented as such.",
+      "unresolved_risks": "Non-myopic manipulation of future q (only per-turn dominance); audit noise vs MPT's small branch budget (4 pairs x 4 turns); coarse public context may make alpha>0 harmful when private information decides; skip reserve useless in strict pipelines (monopsony returns); favouritism of continuation players in audits; shill bidding and verifier hacking (2611.30185); first price may be near-efficient with competitive floors (2610.20587); scooping risk from 2610.22201 / 2612.12337 authors; OpenAlex unavailable for the whole run and Semantic Scholar intermittently 429, so non-arXiv 2026 proceedings may be under-covered; forward citations of Chang et al. 2020 and of Economy of Minds could not be retrieved (all attempts 429), the citing list of 2610.22201 was empty (index lag possible), and the concurrent hierarchical reverse-procurement work by Liu et al. (2026) cited by 2610.22201 was not identified (see SEARCH_LOG.md).",
+      "final_search": [
+        {
+          "query": "citing 2610.22201",
+          "source": "citing via semanticscholar",
+          "sort": "newest first",
+          "outcome": "ok, 0 hits",
+          "top_candidates": [],
+          "judgment": "Semantic Scholar lists 0 citing papers for 2610.22201 (published 2026-10-15); citation index lag possible."
+        },
+        {
+          "query": "citing 2007.02382",
+          "source": "openalex->semanticscholar (citing)",
+          "sort": "newest first",
+          "outcome": "FAILED: HTTP 429 rate limit",
+          "top_candidates": [],
+          "judgment": "FAILED 5x (OpenAlex budget exhausted, Semantic Scholar 429): forward citations of Chang et al. 2020 unchecked; partly compensated by s2_f1 (newest-first bulk search for second-price/Vickrey + agents + credit/bucket brigade, which returned only Chang et al.)."
+        },
+        {
+          "query": "citing 2606.02859",
+          "source": "openalex->semanticscholar (citing)",
+          "sort": "newest first",
+          "outcome": "FAILED: HTTP 429 rate limit",
+          "top_candidates": [],
+          "judgment": "FAILED 5x (same reasons; also failed 6x earlier as cite_eom): forward citations of Economy of Minds unchecked; partly compensated by arXiv newest-first f10 (Hayek + auction + agents) and c9 (self-orchestration), which returned only EoM and MPT."
+        },
+        {
+          "query": "\"quality score\" auction LLM agents",
+          "source": "datacite",
+          "sort": "relevance",
+          "outcome": "ok, 1 hits",
+          "top_candidates": [
+            "Large Language Models as Cognitive Companions to Reinforcement Learning for Trustworthy Power System Operations (2026) https://deepblue.lib.umich.edu/items/4a636d92-2e83-4234-923a-ea01f771ba01"
+          ],
+          "judgment": "DataCite relevance search: 1 unrelated hit."
+        },
+        {
+          "query": "titles.title:(procurement AND auction) AND descriptions.description:(LLM OR \"language model\")",
+          "source": "datacite (arXiv DOI prefix 10.48550, via curl)",
+          "sort": "date (DOI created, newest first)",
+          "outcome": "ok, 0 hits",
+          "top_candidates": [],
+          "judgment": "no candidate overlapping AAR's combination (titles screened; see SEARCH_LOG.md)"
+        },
+        {
+          "query": "(descriptions.description:(\"second-price\" OR Vickrey OR \"second price\")) AND descriptions.description:(agents) AND descriptions.description:(\"credit assignment\" OR \"bucket brigade\" OR \"revenue sharing\")",
+          "source": "datacite (arXiv DOI prefix 10.48550, via curl)",
+          "sort": "date (DOI created, newest first)",
+          "outcome": "ok, 0 hits",
+          "top_candidates": [],
+          "judgment": "no candidate overlapping AAR's combination (titles screened; see SEARCH_LOG.md)"
+        },
+        {
+          "query": "\"second-price\" \"credit assignment\"",
+          "source": "datacite (arXiv DOI prefix 10.48550, via curl)",
+          "sort": "date (DOI created, newest first)",
+          "outcome": "ok, 0 hits",
+          "top_candidates": [],
+          "judgment": "no candidate overlapping AAR's combination (titles screened; see SEARCH_LOG.md)"
+        },
+        {
+          "query": "(descriptions.description:(\"quality score\" OR \"quality-weighted\" OR \"quality-adjusted\")) AND descriptions.description:(auction) AND descriptions.description:(LLM OR \"language model\")",
+          "source": "datacite (arXiv DOI prefix 10.48550, via curl)",
+          "sort": "date (DOI created, newest first)",
+          "outcome": "ok, 1 hits",
+          "top_candidates": [
+            "Truthful in Price, Grounded in Words: Proof-Carrying Context Auctions for LLM Advertising (2026-12-09) https://doi.org/10.48550/arxiv.2612.12337"
+          ],
+          "judgment": "DataCite arXiv-prefix newest-first substitute: found 2612.12337 PCCA (then read)."
+        },
+        {
+          "query": "auction AND \"language model\" AND \"credit assignment\"",
+          "source": "datacite (arXiv DOI prefix 10.48550, via curl)",
+          "sort": "date (DOI created, newest first)",
+          "outcome": "ok, 0 hits",
+          "top_candidates": [],
+          "judgment": "no candidate overlapping AAR's combination (titles screened; see SEARCH_LOG.md)"
+        },
+        {
+          "query": "descriptions.description:\"quality score\" AND descriptions.description:auction",
+          "source": "datacite (arXiv DOI prefix 10.48550, via curl)",
+          "sort": "date (DOI created, newest first)",
+          "outcome": "ok, 0 hits",
+          "top_candidates": [],
+          "judgment": "no candidate overlapping AAR's combination (titles screened; see SEARCH_LOG.md)"
+        },
+        {
+          "query": "abs:\"Hayek\" AND abs:\"auction\" AND abs:\"agents\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 1 hits",
+          "top_candidates": [
+            "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions (2026-06-01) http://arxiv.org/abs/2606.02859v2"
+          ],
+          "judgment": "only Economy of Minds (already read)."
+        },
+        {
+          "query": "abs:\"Vickrey\" AND abs:\"LLM\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 7 hits",
+          "top_candidates": [
+            "Equilibrium or Retrieval? Do LLM Agents Derive or Recall Game-Theoretic Equilibria, and What That Means for Mechanism Design (2026-10-26) http://arxiv.org/abs/2612.04366v1",
+            "Conflict-Aware Autonomous Resource Orchestration for 5G Edge Slicing Using Multi-Agent Systems and LLMs (2026-10-10) http://arxiv.org/abs/2610.14903v1",
+            "Do LLM Agents Negotiate Rationally? A Mechanism-Design Framework for Verifiable Multi-Agent Interaction over A2A/MCP (2026-07-10) http://arxiv.org/abs/2608.14613v2",
+            "Strategic Bidding in 6G Spectrum Auctions with Large Language Models (2026-04-27) http://arxiv.org/abs/2604.24156v1",
+            "BLAST: Blockchain-based LLM-powered Agentic Spectrum Trading (2026-04-13) http://arxiv.org/abs/2604.12127v1"
+          ],
+          "judgment": "LLM bidders / spectrum / ad mechanisms; no relay or training."
+        },
+        {
+          "query": "abs:\"reputation\" AND abs:\"auction\" AND abs:\"LLM\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 1 hits",
+          "top_candidates": [
+            "Strategic Exploitation in LLM Agent Markets: A Simulation Framework for E-Commerce Trust (2026-05-11) http://arxiv.org/abs/2605.10059v3"
+          ],
+          "judgment": "2605.10059 e-commerce trust simulation; not overlapping."
+        },
+        {
+          "query": "abs:\"procurement\" AND abs:\"auction\" AND abs:\"LLM\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 5 hits",
+          "top_candidates": [
+            "Truthful and Expected-Payment-Optimal Model Routing in Graph-Based Agentic Workflows (2026-10-13) http://arxiv.org/abs/2610.19316v1",
+            "Learning the Cost of Reliable Inference (2026-09-23) http://arxiv.org/abs/2609.28322v3",
+            "Market-Bench: Benchmarking Large Language Models on Economic and Trade Competition (2026-04-07) http://arxiv.org/abs/2604.05523v2",
+            "Scalable Fairness Shaping with LLM-Guided Multi-Agent Reinforcement Learning for Peer-to-Peer Electricity Markets (2025-08-26) http://arxiv.org/abs/2508.18610v1",
+            "Designing DSIC Mechanisms for Data Sharing in the Era of Large Language Models (2025-06-01) http://arxiv.org/abs/2506.05379v1"
+          ],
+          "judgment": "2610.19316 STAR (truthful routing in graph workflows, switching costs) and 2609.28322 (reverse second price + learned quality threshold): abstracts read; single-shot or central routing, no agent training."
+        },
+        {
+          "query": "abs:\"second-price\" AND abs:\"revenue\" AND abs:\"multi-agent\" AND abs:\"credit\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 0 hits (no paper contains all terms)",
+          "top_candidates": [],
+          "judgment": "0 hits."
+        },
+        {
+          "query": "abs:\"quality score\" AND abs:\"multi-agent\"",
+          "source": "arxiv",
+          "sort": "relevance",
+          "outcome": "ok, 29 hits",
+          "top_candidates": [
+            "The Provenance Paradox in Multi-Agent LLM Routing: Delegation Contracts and Attested Identity in LDP (2026-03-15) http://arxiv.org/abs/2603.18043v1",
+            "Mora: Enabling Generalist Video Generation via A Multi-Agent Framework (2024-03-20) http://arxiv.org/abs/2403.13248v3",
+            "In-situ process monitoring for defect detection in wire-arc additive manufacturing: an agentic AI approach (2026-04-10) http://arxiv.org/abs/2604.09889v1",
+            "Mind Your Own Role: Reducing Role Overstepping for Effective and Efficient Multi-Agent Collaboration via Dynamic Role Activation Steering (2026-10-11) http://arxiv.org/abs/2610.15907v1",
+            "OrchBench: Evaluating Multi-Agent Orchestration Plans in Isolation via Deterministic Simulation (2026-07-28) http://arxiv.org/abs/2607.25656v1"
+          ],
+          "judgment": "quality scores as evaluation metrics; 2603.18043 (delegation under unverifiable quality claims) is the only conceptual neighbour; no auction pricing."
+        },
+        {
+          "query": "abs:\"counterfactual\" AND abs:\"auction\" AND abs:\"agents\" AND abs:\"bid\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 3 hits",
+          "top_candidates": [
+            "Beyond the Transcript: Detecting Covert Co ordination in Latent Multi-Agent Communication (2026-08-19) http://arxiv.org/abs/2608.19161v1",
+            "Adaptive Agents in Spatial Double-Auction Markets: Modeling the Emergence of Industrial Symbiosis (2025-12-19) http://arxiv.org/abs/2512.17979v2",
+            "The Bidding Games: Reinforcement Learning for MEV Extraction on Polygon Blockchain (2025-10-16) http://arxiv.org/abs/2510.14642v2"
+          ],
+          "judgment": "no relevant hit."
+        },
+        {
+          "query": "abs:\"difference rewards\" AND abs:\"auction\"",
+          "source": "arxiv",
+          "sort": "relevance",
+          "outcome": "ok, 0 hits (no paper contains all terms)",
+          "top_candidates": [],
+          "judgment": "0 hits."
+        },
+        {
+          "query": "abs:\"LLM agents\" AND abs:\"incentive compatible\" AND abs:\"auction\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 1 hits",
+          "top_candidates": [
+            "Do LLM Agents Negotiate Rationally? A Mechanism-Design Framework for Verifiable Multi-Agent Interaction over A2A/MCP (2026-07-10) http://arxiv.org/abs/2608.14613v2"
+          ],
+          "judgment": "one A2A/MCP mechanism-design framework; not overlapping."
+        },
+        {
+          "query": "equity auctions security bids second price heterogeneous investment costs efficiency",
+          "source": "crossref",
+          "sort": "relevance",
+          "outcome": "ok, 48471 hits",
+          "top_candidates": [
+            "Second-Price Auctions with Private Entry Costs (2003) https://doi.org/10.2139/ssrn.442521",
+            "Equilibria in Second Price Auctions with Participation Costs (2003) https://doi.org/10.2139/ssrn.475602",
+            "Second-Price Auctions with Information Acquisition Costs (2023) https://doi.org/10.2139/ssrn.4634604",
+            "Security auctions with cash- and equity-bids: An experimental study (2024) https://doi.org/10.1016/j.euroecorev.2024.104702",
+            "Awarding Price, Contract Performance and Bids Screening: Evidence from Procurement Auctions (2019) https://doi.org/10.2139/ssrn.3475636"
+          ],
+          "judgment": "equity/security auctions with participation costs; experimental security auctions 2024; neighbour discipline only."
+        },
+        {
+          "query": "hold-up specific investment sequential production chain payments incentives",
+          "source": "crossref",
+          "sort": "relevance",
+          "outcome": "ok, 3374785 hits",
+          "top_candidates": [
+            "Ownership, Incentives, and the Hold-Up Problem (2004) https://doi.org/10.2139/ssrn.588029",
+            "Vertical Integration in the Academic Production Chain: A Hold-Up Theory of Inappropriate Advisor–Student Relationships (2026) https://doi.org/10.32388/y07u36",
+            "After You Sir. Hold-Up, Direct Externalities, and Sequential Investment (1999) https://doi.org/10.1006/game.1998.0597",
+            "Hold-Up and Sequential Specific Investments (2004) https://doi.org/10.2307/1593697",
+            "Payments for environmental services and development. Combining conservation incentives with investment (2011) https://doi.org/10.19182/agritrop/00056"
+          ],
+          "judgment": "hold-up in sequential specific investments; supports R4 framing."
+        },
+        {
+          "query": "sponsored search quality score advertiser manipulation click-through rate",
+          "source": "crossref",
+          "sort": "relevance",
+          "outcome": "ok, 4440792 hits",
+          "top_candidates": [
+            "Forecasting Click-Through Rates Based on Sponsored Search Advertiser Bids and Intermediate Variable Regression (2010) https://doi.org/10.1145/1852096.1852099",
+            "A predictive model for advertiser value-per-click in sponsored search (2013) https://doi.org/10.1145/2488388.2488491",
+            "Advertiser-centric approach to understand user click behavior in sponsored search (2014) https://doi.org/10.1016/j.ins.2014.02.058",
+            "A click-through rate prediction model and its applications to sponsored search advertising (2013) https://doi.org/10.1049/cp.2013.2079",
+            "Advertiser-centric approach to understand user click behavior in sponsored search (2011) https://doi.org/10.1145/2063576.2063905"
+          ],
+          "judgment": "CTR-prediction papers; nothing on quality-score manipulation by agents that generate each other's outcomes."
+        },
+        {
+          "query": "abs:\"second-price\" AND abs:\"LLM agents\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 5 hits",
+          "top_candidates": [
+            "Beyond Independent Values: Optimal Auctions with Correlated Valuations for LLM-Native Advertising (2026-10-10) http://arxiv.org/abs/2610.14646v1",
+            "BLAST: Blockchain-based LLM-powered Agentic Spectrum Trading (2026-04-13) http://arxiv.org/abs/2604.12127v1",
+            "Noise, Adaptation, and Strategy: Assessing LLM Fidelity in Decision-Making (2025-08-21) http://arxiv.org/abs/2508.15926v1",
+            "InfoBid: A Simulation Framework for Studying Information Disclosure in Auctions with Large Language Model-based Agents (2025-03-26) http://arxiv.org/abs/2503.22726v1",
+            "Mechanism Design for Large Language Models (2023-10-16) http://arxiv.org/abs/2310.10826v3"
+          ],
+          "judgment": "LLM-native advertising and LLM bidders in second-price auctions; no sequential agent relay, no quality audit."
+        },
+        {
+          "query": "abs:\"revenue share\" AND abs:\"bid\" AND abs:\"agents\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 0 hits (no paper contains all terms)",
+          "top_candidates": [],
+          "judgment": "0 hits: no arXiv abstract with revenue share + bid + agents."
+        },
+        {
+          "query": "abs:\"quality-weighted\" AND abs:\"auction\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 2 hits",
+          "top_candidates": [
+            "Truthful in Price, Grounded in Words: Proof-Carrying Context Auctions for LLM Advertising (2026-12-08) http://arxiv.org/abs/2612.12337v1",
+            "Designing DSIC Mechanisms for Data Sharing in the Era of Large Language Models (2025-06-01) http://arxiv.org/abs/2506.05379v1"
+          ],
+          "judgment": "2612.12337 PCCA (quality-weighted critical-price auction with bid-independent verification and audits, LLM ads) = closest for the quality-score half; read Sec. 5-6. 2506.05379 data sharing DSIC: unrelated."
+        },
+        {
+          "query": "abs:\"collusion\" AND abs:\"auction\" AND abs:\"language model\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 8 hits",
+          "top_candidates": [
+            "Beyond the Transcript: Detecting Covert Co ordination in Latent Multi-Agent Communication (2026-08-19) http://arxiv.org/abs/2608.19161v1",
+            "Steganalysis of Adaptive Covert Collusion in Tool-Using Agent Populations: A Black-Box, Cross-Principal Approach (2026-08-03) http://arxiv.org/abs/2608.02698v2",
+            "Collusion with Competitive Marginals: Price-Level Audits Are Blind by Construction (2026-07-29) http://arxiv.org/abs/2607.26385v1",
+            "Safe Equilibrium Policy Optimization for Strategic Agent Policies (2026-05-29) http://arxiv.org/abs/2605.30854v1",
+            "Tacit Bidder-Side Collusion: Artificial Intelligence in Dynamic Auctions (2025-11-26) http://arxiv.org/abs/2511.21802v1"
+          ],
+          "judgment": "collusion detection (steganography, latent channels), LLM tacit collusion 2511.21802 (read abstract: collusion in small markets, competition restores), SEPO 2605.30854 (penalises collusion in GRPO reward): complementary, not overlapping."
+        },
+        {
+          "query": "abs:\"audit\" AND abs:\"auction\" AND abs:\"agents\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 9 hits",
+          "top_candidates": [
+            "Budget, Readout or Reasoning? Where Small Reasoning Models Lose Value in Auction Bidding (2026-11-25) http://arxiv.org/abs/2611.34068v1",
+            "E-Waste-Bench: A Large-Scale Benchmark for Visual Triage of Data-Center Hardware (2026-11-23) http://arxiv.org/abs/2611.31703v2",
+            "Collusion with Competitive Marginals: Price-Level Audits Are Blind by Construction (2026-07-29) http://arxiv.org/abs/2607.26385v1",
+            "Do LLM Agents Negotiate Rationally? A Mechanism-Design Framework for Verifiable Multi-Agent Interaction over A2A/MCP (2026-07-10) http://arxiv.org/abs/2608.14613v2",
+            "EconCSLib: AI-Assisted Lean Formalization for Economics & Computation research (2026-06-11) http://arxiv.org/abs/2606.13306v2"
+          ],
+          "judgment": "audits of collusion / bidders (2607.26385 price-level audits blind; 2611.34068 small models bidding); no outcome audits for quality scores."
+        },
+        {
+          "query": "abs:\"sequential auctions\" AND abs:\"LLM\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 0 hits (no paper contains all terms)",
+          "top_candidates": [],
+          "judgment": "0 hits for the phrase; 2610.22201 found instead via citing-SALE and read."
+        },
+        {
+          "query": "abs:\"bidding\" AND abs:\"agent swarm\"",
+          "source": "arxiv",
+          "sort": "date (newest first)",
+          "outcome": "ok, 1 hits",
+          "top_candidates": [
+            "Learning Self-Orchestration in Decentralized Agent Swarms (2026-10-15) http://arxiv.org/abs/2610.22322v2"
+          ],
+          "judgment": "only MPT itself."
+        },
+        {
+          "query": "abs:\"subcontract\" AND abs:\"auction\"",
+          "source": "arxiv",
+          "sort": "date",
+          "outcome": "ok, 0 hits (no paper contains all terms)",
+          "top_candidates": [],
+          "judgment": "0 hits; attempt to locate the concurrent hierarchical reverse-procurement work (Liu et al. 2026) cited by 2610.22201 Sec. 6."
+        },
+        {
+          "query": "abs:\"reverse auction\" AND abs:\"LLM\"",
+          "source": "arxiv",
+          "sort": "date",
+          "outcome": "ok, 3 hits",
+          "top_candidates": [
+            "Specialists Hold, Generalists Discount: Asymmetric Equilibrium in LLM Routing Auctions (2026-12-05) http://arxiv.org/abs/2612.08681v1",
+            "Error-Aware Reverse Auction Mechanism for Large Language Model Routing (2026-08-13) http://arxiv.org/abs/2608.12719v2",
+            "Truthful Reverse Auctions for Adaptive Selection via Contextual Multi-Armed Bandits (2026-02-16) http://arxiv.org/abs/2602.14476v1"
+          ],
+          "judgment": "2608.12719 EA-RAM (self-predicted acceptance probabilities + error-aware scoring; abstract read) and 2612.08681 (first-price reverse routing auctions, NeurIPS 2026; abstract read): one-shot routing, no overlap with the relay/training combination; Liu et al. 2026 not identified."
+        },
+        {
+          "query": "(\"second-price\" | Vickrey) + (agents | \"multi-agent\") + (\"credit assignment\" | \"bucket brigade\")",
+          "source": "semanticscholar (bulk API via curl)",
+          "sort": "date (newest first)",
+          "outcome": "ok, 1 hits",
+          "top_candidates": [
+            "Decentralized Reinforcement Learning: Global Decision-Making via Local Economic Transactions ()"
+          ],
+          "judgment": "only Chang et al. 2020 (already read): confirms no newer second-price bucket brigade in S2."
+        },
+        {
+          "query": "(\"quality score\" | \"quality-weighted\" | \"quality-adjusted\") + auction + (\"LLM agents\" | \"language model agents\" | \"multi-agent\")",
+          "source": "semanticscholar (bulk API via curl)",
+          "sort": "date (newest first)",
+          "outcome": "ok, 0 hits",
+          "top_candidates": [],
+          "judgment": "0 hits."
+        },
+        {
+          "query": "(\"revenue share\" | \"revenue-sharing\" | \"equity bid\" | \"security bid\") + auction + (agents | reinforcement)",
+          "source": "semanticscholar (bulk API via curl)",
+          "sort": "date (newest first)",
+          "outcome": "ok, 8 hits",
+          "top_candidates": [
+            "Leveling the Playing Field for Risk-Averse Agents in Security-Bid Auctions (2021-09-27) doi:10.1287/mnsc.2021.4080",
+            "Securities Auctions with Pre-Project Information Management (2016-09-25) doi:10.2139/SSRN.2843116",
+            "Security bid auctions for agency contracts (2014-10-17) doi:10.1007/s10058-014-0165-2",
+            "Free Agent Auctions and Revenue Sharing: A Simple Approach (2007-03-01)",
+            "Heterogeneous Agents and Mechanism Design in Cooperative Resource Management: Licensing Considerations for a Tuna Coalition in the Pacific Ocean ()"
+          ],
+          "judgment": "security-bid auction theory (risk-averse bidders, Mgmt Sci 2021: steeper securities raise efficiency); neighbour discipline, no agents."
+        },
+        {
+          "query": "(\"scoring auction\" | \"quality score\") + (manipulation | corruption | gaming)",
+          "source": "semanticscholar (bulk API via curl)",
+          "sort": "date (newest first)",
+          "outcome": "ok, 243 hits",
+          "top_candidates": [
+            "Procedural VFX Generation with AI Agents (2026-12-14) arXiv:2612.22765",
+            "LoopEngine: Recursive Self-Improvement of Generalist Robot Policies from Deployment Rollouts (2026-12-03) arXiv:2612.06147",
+            "Epigenetic programming via thermal manipulation and in ovo supplementation as an incubation strategy for enhancing climate resilience in poultry: a systematic review. (2026-12-01) doi:10.1016/j.psj.2026.108238",
+            "RoboGrade: Measuring Robotic Execution Quality Beyond Binary Success (2026-11-30) arXiv:2611.40931",
+            "Evaluating Tool-Assisted Multimodal Large Language Models: A Benchmarking Methodology with Applications to Image Quality Assessment and Enhancement (2026-11-25) doi:10.3390/jimaging12120598"
+          ],
+          "judgment": "noise; no scoring-auction manipulation work beyond the 2019 corruption study found earlier."
+        },
+        {
+          "query": "(\"market-based\" | auction | bidding) + (\"post-training\" | \"self-orchestration\") + (LLM | agents)",
+          "source": "semanticscholar (bulk API via curl)",
+          "sort": "date (newest first)",
+          "outcome": "ok, 8 hits",
+          "top_candidates": [
+            "Learning Self-Orchestration in Decentralized Agent Swarms (2026-10-15) arXiv:2610.22322",
+            "OneBid: A Unified Auto-Bidding Foundation Model for Diverse oCPX Advertising Scenarios (2026-09-18) arXiv:2609.21550",
+            "Fine-Tuning Autobidders with Group Relative Policy Optimization (2026-08-28) arXiv:2608.28199",
+            "AIGB-R1: Self-Evolving Generative Auto-Bidding via Hierarchical Planner-Executor Optimization (2026-07-19) arXiv:2607.17281",
+            "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions (2026-06-01) arXiv:2606.02859"
+          ],
+          "judgment": "MPT, Economy of Minds, autobidding with GRPO (2608.28199) — advertiser-side bidding, not multi-agent post-training."
+        },
+        {
+          "query": "(\"difference reward\" | \"difference rewards\" | \"marginal contribution\") + (auction | \"second-price\" | Vickrey) + (multi-agent | agents)",
+          "source": "semanticscholar (bulk API via curl)",
+          "sort": "date (newest first)",
+          "outcome": "ok, 12 hits",
+          "top_candidates": [
+            "FairEdge360: Distributed Multi-Agent Reinforcement Learning for QoE-Fair 360° Video Streaming with Uncertainty-Aware Edge Coordination (2026-05-28) doi:10.3390/jimaging12060234",
+            "Essays on assignment markets: Vickrey outcome and Walrasian Equilibrium (2017-06-09)",
+            "Modeling intelligence of learning agents in an artificial double auction market (2009-05-15) doi:10.1109/CIFER.2009.4937500",
+            "Modeling Social Heterogeneity with Genetic Programming in an Artificial Double Auction Market (2009-04-10) doi:10.1007/978-3-642-01181-8_15",
+            "The Dynamic Pivot Mechanism (2008-08-08) doi:10.2139/SSRN.1521685"
+          ],
+          "judgment": "Dynamic Pivot Mechanism / Dynamic Marginal Contribution Mechanism (Bergemann-Valimaki): theory precedent of P2 (record only)."
+        },
+        {
+          "query": "The dynamic pivot mechanism Bergemann Valimaki",
+          "source": "crossref",
+          "sort": "relevance",
+          "outcome": "ok, 1616574 hits",
+          "top_candidates": [
+            "The Dynamic Pivot Mechanism (2009) https://doi.org/10.2139/ssrn.1521685",
+            "Dynamic Mechanism Design: An Introduction (2017) https://doi.org/10.2139/ssrn.3024528",
+            "Dynamic Mechanism Design: An Introduction (2018) https://doi.org/10.2139/ssrn.3198799",
+            "Efficient Dynamic Auctions (2006) https://doi.org/10.2139/ssrn.936633",
+            "Information Acquisition and Efficient Mechanism Design (2000) https://doi.org/10.2139/ssrn.214629"
+          ],
+          "judgment": "bibliographic record of The Dynamic Pivot Mechanism (SSRN); publisher pages blocked."
+        },
+        {
+          "query": "OpenAlex final-search groups (f6/f7/f8/f11 phrasings in q_final_oa.tsv)",
+          "source": "openalex",
+          "sort": "relevance",
+          "outcome": "NOT RUN / FAILED: OpenAlex returned 429 \"Insufficient budget ... free daily budget shared by everyone on your network's IP ... resets at 19:30 UTC\" for every call today",
+          "top_candidates": [],
+          "judgment": "Substituted by Crossref (f6c, f7c, f8c, x10), Semantic Scholar bulk (s2_f1-f6) and DataCite arXiv-prefix searches; OpenAlex coverage is missing and recorded as a gap."
+        }
+      ],
+      "closest_outside_library": [
+        {
+          "title": "Decentralized LLM Workflows via Sequential Auctions",
+          "id": "arXiv:2610.22201",
+          "date": "2026-10",
+          "url": "https://arxiv.org/abs/2610.22201",
+          "read": "abstract + HTML 0-45,415 of 84,254 chars",
+          "comparison": "Same question family (self-interested LLM agents bidding for steps; payment rule comparison) but cash bids by MLP bidders on frozen LLMs, assessor score only as bid feature, no audited quality-weighted ranking/price, no training; their monopsony finding motivates AAR's skip reserve. Closer to AAR than any library entry on the sequential/agent side."
+        },
+        {
+          "title": "Truthful in Price, Grounded in Words: Proof-Carrying Context Auctions for LLM Advertising",
+          "id": "arXiv:2612.12337",
+          "date": "2026-12-08",
+          "url": "https://arxiv.org/abs/2612.12337",
+          "read": "abstract + HTML 0-9,000 and 15,000-24,000 of 43,465 chars",
+          "comparison": "Closest on the quality-score side (quality-weighted critical price; bid-independent verification; LCB; random audits) but one-shot advertising; quality is evidence-verified relevance, not counterfactual outcome; no sequential credit or training. Closer than library 458535 on manipulation of the quality input."
+        },
+        {
+          "title": "Decentralized Reinforcement Learning: Global Decision-Making via Local Economic Transactions",
+          "id": "arXiv:2007.02382",
+          "date": "2020-07 (ICML 2020)",
+          "url": "https://arxiv.org/abs/2007.02382",
+          "read": "abstract + HTML Sec. 3-5 (about 30k of 81k chars)",
+          "comparison": "Second-price bucket brigade with cash and clones; no quality score, no LLMs."
+        }
+      ],
+      "library_web_crosscheck": [
+        {
+          "entry": "learning-auctions-pricing-P0123",
+          "library_says": "Online selection with strategic arms/providers cannot reconcile learning efficiency and truthfulness because participants manipulate feedback, costs and bids.",
+          "web_found": "Still active: 2602.14476 (Feb 2026), 2609.28322 (Sep 2026, v3 Dec 2026), 2511.00847 (Nov 2025), MESHA 2607.14706 (citing 1706.09060), 2312.16896; in LLM settings 2612.12337 (8 Dec 2026) shows the quality input itself is manipulable via language.",
+          "agree": "yes",
+          "what_changed": "The problem is open and has moved to LLM providers/advertisers; none of the found works has participants that generate each other's feedback sequentially, which is AAR's setting."
+        },
+        {
+          "entry": "multi-agent-coordination-P0146",
+          "library_says": "RL for LLM multi-agent collaboration cannot separate member contributions; shared reward masks errors.",
+          "web_found": "CCPO 2603.21563 (Mar 2026), COLLATOR 2605.14483 (May 2026), orchestration-trace RL 2605.02801, Learning Who Talks to Whom 2610.25851, MPT 2610.22322: all cooperative.",
+          "agree": "yes",
+          "what_changed": "Counterfactual credit is now common for cooperative LLM teams; price-based credit that stays valid under self-interested bids is not covered."
+        },
+        {
+          "entry": "multi-agent-coordination-P0172",
+          "library_says": "In multi-LLM social dilemmas individuals bear costs while groups share benefits; self-interest spreads.",
+          "web_found": "2611.30185 (Nov 2026; reward hacking spreads in swarms, cites MPT), 2511.21802 (LLM tacit bidder collusion in small markets), EoM App. C.5 (persistent cartels).",
+          "agree": "yes",
+          "what_changed": "Adds concrete market evidence: collusion is most likely in thin markets, which is where AAR's skip reserve and audits matter most."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0243",
+          "library_says": "CTR learning must be co-designed with ranking and payments; monotone allocation + resampling payments give IC; incremental value needs selection-bias correction.",
+          "web_found": "Confirmed by 2508.21162 (real app-store second-price auction learning quality with Thompson sampling; exploration tailoring) and 2403.00845/2002.11349 abstracts; 2612.12337 adds lower-confidence scores + critical price.",
+          "agree": "yes",
+          "what_changed": "LCB scoring added to AAR's estimator (from 2612.12337)."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0408 (paper 458535)",
+          "library_says": "Isolating quality exploration from bids + monotone allocation + threshold payments keeps provider bids truthful while quality is learned.",
+          "web_found": "2602.14476 abstract read; citing search (S2) found only one unrelated citing paper (2612.11488); 2609.28322 independently uses a reverse second-price auction with learned quality.",
+          "agree": "yes",
+          "what_changed": "No follow-up extends it to sequential relays; the insight transfers as AAR's bid-independent audit sampling."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0414 (paper 205969)",
+          "library_says": "A reverse second-price auction paying marginal quality relative to the runner-up aligns compute with welfare.",
+          "web_found": "Read 2601.21839 App. B (payment q_hat - V_(2); truthful quality reports weakly dominant). Citing (S2): 2610.40831, 2610.35338, 2610.20587 (PoA of first price in agentic markets), 2609.40070, 2609.20370, 2607.26358.",
+          "agree": "yes",
+          "what_changed": "2610.20587 adds the counterpoint that first price may be near-efficient with a competitive floor (risk R7)."
+        },
+        {
+          "entry": "learning-auctions-pricing-P0226 (paper 96202)",
+          "library_says": "Per-sample CTR losses do not control bid-weighted ranking errors; weighted pairwise losses do.",
+          "web_found": "2306.01799 abstract read; no contradicting later work found in the searches.",
+          "agree": "yes",
+          "what_changed": "none"
+        },
+        {
+          "entry": "learning-auctions-pricing-I0174",
+          "library_says": "Buyers manipulate a seller's estimates through current bids, feeding back into reserves.",
+          "web_found": "Consistent with 2311.15647 (strategic arms / clickbait: incentive-unaware learning fails) and 2612.12337 (semantic bidding).",
+          "agree": "yes",
+          "what_changed": "Reinforces that q and the reserve must never be estimated from bids or from agent-authored text."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0242",
+          "library_says": "Coalitions in repeated second-price auctions gain by representative bidding.",
+          "web_found": "2511.21802 (LLM bidders tacitly collude in small markets, competition restores), EoM C.5 (cartels persist).",
+          "agree": "yes",
+          "what_changed": "Collusion risk is concentrated in thin markets such as MPT's 3-agent swarm; AAR bounds price suppression by the skip reserve but does not remove collusion (R5/R6)."
+        },
+        {
+          "entry": "coop-marl-I0142",
+          "library_says": "Counterfactual/difference/Shapley credit helps under shared reward; inaccurate estimates distort credit.",
+          "web_found": "CCPO 2603.21563 (remove-the-agent credit for LLMs); theory: dynamic pivot mechanism (record only); Chang et al. 2020 (Vickrey credit).",
+          "agree": "yes",
+          "what_changed": "P2 is acknowledged as a myopic dynamic-pivot analogue rather than a new principle."
+        },
+        {
+          "entry": "multi-stakeholder-fairness-I0005 (paper 297488)",
+          "library_says": "Make reputation manipulation unprofitable through the game's incentives rather than detection alone.",
+          "web_found": "2612.12337 Theorem 3 (audit deterrence condition) and 2607.26385 (price-level collusion audits are blind by construction; title and search-result abstract only) support incentive-based rather than detection-based design.",
+          "agree": "yes",
+          "what_changed": "none"
+        },
+        {
+          "entry": "stackelberg-commitment-design-I0054",
+          "library_says": "Followers misreport to mislead a learning leader; committing to the mapping restores robustness.",
+          "web_found": "2612.12337 precommits audit probabilities and processing independent of bids; 2609.36365 (search-result abstract only) reports LLM bidders bid better when the interface explains why truth-telling is safe.",
+          "agree": "yes",
+          "what_changed": "Published q rule kept; interface explanation added as a prompt-design detail."
+        },
+        {
+          "entry": "agentic-rl-I0108 (paper 102543, SALE)",
+          "library_says": "Auction routing with cost and quality signals cuts cost in multi-turn tasks.",
+          "web_found": "Read SALE HTML 0-18k; citing (S2) includes 2610.22201, MPT, Markets of Minds 2610.32190, MarketBench 2604.23897, RSI-Router 2609.34712.",
+          "agree": "yes",
+          "what_changed": "The citing trail led to 2610.22201, now the closest outside work."
+        },
+        {
+          "entry": "library neighbour: paper 458535 / 205969 / 456847 vs. web",
+          "library_says": "Truthful learning auctions for single-shot selection (LLM providers, compute, sponsored search).",
+          "web_found": "Newer single-shot works 2609.28322, 2610.19316 (STAR, truthful topology-aware routing), 2612.12337; sequential self-interested LLM auctions 2610.22201.",
+          "agree": "partly",
+          "what_changed": "The library has no sequential/relay version and no MPT/EoM entries; the web shows the sequential direction has started (2610.22201) but without quality-weighted pricing."
+        }
+      ]
+    },
+    "experiment": "Stage 1 (CPU-scale, decisive for the mechanism): a synthetic relay economy - a text crafting/dependency graph with 3 agents (tabular or tiny LMs) whose skills differ by context, controllable private bonuses (per-win KPIs), private signals (an agent that 'opened the page' knows whether it holds the answer) and a public message board; exact values are computable, so P1-P5 and H1-H5 can be checked against ground truth. Stage 2: MPT's released code on Deep Research (3 x gemma-4-E2B, OpenResearcher) and, if budget allows, Embodied Crafting (3 x Qwen3-VL-4B), submitted as training jobs (not on the shared dev machine). Mixed motive is induced by role-specific private bonuses and a free-text public channel before bidding; a red-team pair is trained to maximise joint own credit. Arms: cooperative MPT (team-return bid preferences); self-interested MPT (own-credit bid preferences, first price); bare second price (alpha=0); AAR with alpha in {0.5,1,2} and lambda in {0,0.5,1}; quality from Agora-style self-reported calibrated confidence; quality from ledger realised returns (no audits); quality-only routing (alpha -> inf). Metrics: team reward/accuracy at matched training compute (audit rollouts counted), allocation efficiency vs audited best actor, incentive-alignment index IAI = P[sign(delta own credit) = sign(delta team return)] over counterfactual bid pairs, correlation of settled credit with audited marginal contribution, red-team gain in own credit, bid truthfulness (distance of learned bids to clip(1-rho/q)), fraction of turns won at 0.8, upstream share received in thin vs thick markets. H0 diagnostic first: replace learned bids by constant 0.8 in the settlement of cooperative MPT (allocation unchanged); if performance is unchanged, MPT's gain over random credit is an effective-discount effect. Undecided: bonus magnitudes, context features for q, audit rate epsilon, number of seeds (at least 3 per arm in Stage 2).",
+    "failure_conditions": "F1: audited q too noisy at a compute-matched audit budget - AAR's team reward is not above self-interested MPT, or falls below cooperative MPT by more than the audit cost explains. F2: IAI under AAR is not markedly higher than under first-price MPT, or IAI gains do not predict team-reward gains across seeds (H2). F3: quality-only routing (alpha -> inf) matches AAR, i.e. bids add nothing once q is audited (H4) - then the idea reduces to a learned router. F4: upstream agents still starve in thin markets despite the skip reserve (P5 fails empirically), or the reserve skips so many turns that fixed-horizon tasks lose more than they gain. F5: the red-team pair finds a channel (audit favouritism, shill bidding, steering q via contexts) that yields gains at least as large as under MPT (H5). F6: H0 shows MPT's bids are not saturated and self-interested MPT loses little relative to cooperative MPT - then there is no gap to close and the motivation fails. F7: bare second price (alpha=0) already closes the gap (H3 fails) - then quality weighting is unnecessary.",
+    "scientific_potential": "Conditional and moderate. If H1-H3 hold, the result shows that the sponsored-search recipe (rank and price by bid x verified quality) is what makes market-based post-training robust to self-interested agents, turning MPT from a cooperative training trick into a mechanism usable across owners; IAI and the H0 diagnostic would be reusable tools for any market-based multi-agent training method, and the skip reserve gives a concrete answer to the monopsony failure reported by 2610.22201. If F3 or F7 occurs, the paper still delivers a clean negative result (bids are redundant once quality is audited, or second price alone suffices), which is informative for the fast-growing LLM-agent-market literature. The theory is standard (threshold payments, Clarke/dynamic pivot logic), so impact rests on the empirical evidence and on the audit design for settings where bidders generate each other's feedback. Main limits: depends on replayable environments with verified rewards (inherits MPT's limitation), small-model scale, and a narrow novelty window given 2610.22201 and 2612.12337."
+  }
+]

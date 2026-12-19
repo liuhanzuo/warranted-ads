@@ -1,0 +1,330 @@
+[
+  {
+    "title": "Paced Brigades: reserve-priced clearing and dual-priced budget pacing for market-based post-training of mixed-motive LLM swarms",
+    "problem": "Core problems (real InsightPro entries returned in this run): multi-agent-coordination-P0146 (15 papers: RL training of LLM multi-agent collaboration cannot separate team contributions; coupled sequential turn-taking trajectories unbalance optimisation) and cooperation-norms-P0033 (25 papers: in mixed-motive MARL individual rewards are misaligned with collective welfare; market incentive mechanisms are among the attempted techniques); supporting cross-domain problem learning-auctions-pricing-P0127 (24 papers: bidders struggle to learn bids that jointly set win probability, payment and feedback under budgets). Importance: market-based post-training (MPT, arXiv 2610.22322) replaces a central orchestrator by learned sealed bids whose winning value is also the revenue share passed back along the bucket brigade; it works, but its bids are trained on the TEAM reward, i.e. the economy is cooperative in disguise. In the user's semi-decentralised setting (public channel, rules-and-ledger platform, common goal plus private information and local incentives) agents optimise their own income. Obstacle: (1) MPT's pay-your-bid revenue share is scale-free: a selfish winner keeps (1-b)v>0 for any b<1 and losers get 0 credit, so willingness-to-pay is about 1 on every positive-value turn (bids saturate at the 0.8 cap and carry no ranking information), while in uncontested turns, which complementary-role swarms have on most turns (structural monopsony), the winner pays its own bid and selfish learning pushes it to the floor, starving upstream training credit (hold-up). Gemp et al. (arXiv 2610.22201, Oct 2026) observed exactly this monopsony collapse for self-interested LLM-workflow auctions and fixed it only by adding competitors per role. (2) In MPT's released code uncontested turns never produce bid-training pairs, so the share that sets upstream credit there is fixed by the SFT prior and prompt semantics. (3) MPT's counterfactual branches run only 4 turns in the code (paper: to episode end), so any budget whose benefit arrives later is invisible to bid learning. Status after the web check: still unsolved; recent credit-assignment work (arXiv 2612.28717, 2610.29427, 2609.28963) is single-agent, and recent agent markets (Gemp et al.; AgentLance 2608.23867; Economy of Minds 2606.02859) use frozen LLMs, competition per role, or wealth with fixed bids; none uses reserve prices or episode budgets with learned pacing.",
+    "mechanism": "Paced Brigade, a settlement-and-training layer a rules-and-ledger platform can run on top of MPT. (a) Second-price revenue share with reserve: eligible E_t={i: b_it>=r_t, b_it<=B_it}; winner = highest eligible bid; clearing share p_t=max(r_t, highest losing eligible bid); the brigade uses p_t instead of the winner's own bid: v_t=rhat_t+p_{t+1}v_{t+1}, credit_t=(1-p_t)v_t. Credit-conserving (seller receives what buyer passes back, no subsidy); in monopsony turns upstream credit is r by rule; in contested turns the runner-up sets the share so shading is useless. Empty E_t -> turn skipped (variant: reopen at r). (b) Episode budgets: B_i=kappa*rbar*T/N, winning debits p_t, bids above remaining budget invalid; hogging bound wins_i<=B_i/r (turn share <= kappa/N); role-personalised budgets as variant. (c) Action learning unchanged (REINFORCE on own credit with per-agent baseline). (d) Dual-priced counterfactual bid preferences: MPT's resample-to-flip branches restore the ledger with the environment; branch score S_i = sum_{tau=t..t+H} u_i(tau) + lambda_i*B_i(t+H+1) (selfish; cooperative mode uses team reward plus sum_j lambda_j B_j); plus save-versus-spend pairs on uncontested turns (alternative: the winner passes), the only way monopoly-turn bids get any signal; Bradley-Terry loss as in MPT. (e) Shadow price: PI dual update lambda_i <- clip(lambda_i + K_P*de + K_I*e) with e = blocked_i - delta - leftover_i/B_i; calibration by budget jitter (+/-20%) and regression of post-window utility on remaining budget; variant per-turn queue price lambda_i(t)=lambda_i+eta*Q_i(t). (f) Reserve rule committed and published before each iteration: fixed r in {0.2,0.4,0.6}, or slow reference-price reserve from contested-turn clearing shares, or role-personalised reserves. Analysis (my derivations): hold-up region for an enabling action is a<V<a/p_{t+1} (MPT floor: a<V<5a; reserve: a<V<a/r) while the downstream monopsonist still acts iff r<=(V-c)/(V+lambda_D), giving a reserve trade-off with an interior optimum; with budget shadow price the maximal acceptable share becomes b*=(v+rho-c-U_lose)/(v+lambda), increasing in v (revenue-share analogue of the autobidding pacing rule v/(1+lambda)), so bids rank turns by value only when lambda>0. Insights used and how they inspired the design: learning-auctions-pricing-I0046 (24 papers, e.g. paper 309943 RLB; domain learning-auctions-pricing): budgeted sequential bidding must price remaining budget against future opportunities -> budget in the bid prompt and shadow price at branch truncation. learning-auctions-pricing-I0359 / P0322 (paper 456204, Karma auctions): an artificial currency must be paced from spend/income feedback -> lambda learned from blocked/leftover feedback; karma variant considered and rejected. learning-auctions-pricing-I0165 (15 papers): reserves change constrained buyers' bids endogenously, anonymous posted prices near-optimal -> anonymous fixed reserve analysed together with the downstream participation constraint. learning-auctions-pricing-I0174 / P0119 / P0240: learned reserves are manipulable and post-bid changes destroy commitment -> published, slow-timescale reserve rule. constrained-learning-I0085 (101 papers; domain constrained-learning): primal-dual pacing of cumulative constraints with PI-damped multipliers -> PI dual update. constrained-learning-P0190: budget history changes feasible futures -> budget-conditioned bids. Neighbour paper 202368 (Economy of Minds, domain multi-agent-coordination): wealth-bounded bucket-brigade bidding with frozen LLMs -> precedent; we move to per-episode budgets with learned pacing in trained weights. learning-auctions-pricing-I0403 (paper 206142): LLM agents can express budget-constrained bids -> feasibility of budgeted bids. Why the parts are coupled: second price removes shading but opens the monopsony hole -> reserve; reserve+budget bound hogging but budgets create intertemporal effects beyond the 4-turn branch -> shadow price; without budgets selfish second-price bids saturate -> budgets make bids informative.",
+    "previous_work": [
+      {
+        "title": "Learning Self-Orchestration in Decentralized Agent Swarms",
+        "url": "https://arxiv.org/abs/2610.22322",
+        "read_depth": "Full text (user-provided local copy of the arXiv HTML text) plus abstract fetched with the reading tool; released code read: economy_engine/auction.py, engine.py, orchestra/chain_base.py, multi_turn_rollout/counterfactual_driver.py, parts of counterfactual_collector.py, header of scripts/train_mc_mpt.sh",
+        "source_location": "Abstract; Sec. 2.1-2.3 (eqs. 1-3), 3.3.2-3.3.4 (random-credit ablation), App. A pseudo-code, B.1 bid prompt, D limitations; code: snap/pass/clear auction, settle_revenue_share, rent 0.05 to winner, reopen at 0.2, cf_p=4, branch score = env reward over window",
+        "overlap": "Base economy: sealed bids on {0,.2,.4,.6,.8}, revenue-share bucket brigade, REINFORCE on own credit, counterfactual Bradley-Terry bid learning.",
+        "difference": "Bids trained on team reward (cooperative), pay-your-bid share, no budget, no reserve beyond an implicit 0.2 floor, uncontested turns never train bids, 4-turn branches without terminal valuation. We add self-interested objectives, reserve-priced second-price shares, budgets and dual-priced branch scoring."
+      },
+      {
+        "title": "Decentralized LLM Workflows via Sequential Auctions",
+        "url": "https://arxiv.org/abs/2610.22201",
+        "read_depth": "HTML read with the reading tool: characters 0-34000 and 37320-45300 of 84254 (Sec. 1-5.2, 6, 7); --find 'reserve' and 'budget' (only 'preserve' and 'Budgeting Reasoning Effort' matched)",
+        "source_location": "Abstract; Sec. 2.2 (Chang et al. clone assumption), 3.4 (1st price, 2nd price with subsidy, CCV), 5.1 (monopsony failure validation), 6 Related Work, 7 limitations",
+        "overlap": "Self-interested agents in sequential auctions for LLM workflows; compares 1st-price, 2nd-price and credit-conserving Vickrey; identifies monopsony as the cause of upstream value collapse.",
+        "difference": "Remedy is more competitors per role (imperfect competition); frozen LLMs with MLP bidders; additive prices; myopic bidders; no reserve price, no budgets. We target one-agent-per-role swarms with a platform reserve and budgets, trained LLM weights and learned pacing."
+      },
+      {
+        "title": "Decentralized Reinforcement Learning: Global Decision-Making via Local Economic Transactions",
+        "url": "https://arxiv.org/abs/2007.02382",
+        "read_depth": "Abstract read with the reading tool; mechanism details (Vickrey truthfulness, clones for credit conservation) known second-hand from Gemp et al. Sec. 2.2",
+        "source_location": "Abstract; Gemp et al. Sec. 2.2 summary",
+        "overlap": "Agents buy and sell the right to operate on the state; Vickrey auctions align local and global optima.",
+        "difference": "Relies on cloned agents for credit conservation; no reserve, no budgets, no LLMs, no mixed motives."
+      },
+      {
+        "title": "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions",
+        "url": "https://arxiv.org/abs/2606.02859",
+        "paper_id": 202368,
+        "read_depth": "InsightPro card (thesis, technique, boundaries, evidence) plus arXiv abstract and HTML characters 6940-12940 (Sec. 1 to start of Sec. 2.1) via the reading tool",
+        "source_location": "Abstract; Sec. 1; Sec. 2.1 agent tuple (trigger, policy, fixed bid, wealth); InsightPro card boundaries",
+        "overlap": "LLM agents bid for the right to act, the winner pays the previous actor (bucket brigade), wealth and rent shape participation.",
+        "difference": "Frozen LLM weights, bids fixed at birth, cross-episode wealth used for selection/bankruptcy; no learned pacing, no reserve, no counterfactual bid training."
+      },
+      {
+        "title": "Markets, Not Planners: Decentralized Orchestration of LLM Agents with Private Information",
+        "url": "https://arxiv.org/abs/2608.23867",
+        "read_depth": "Abstract read with the reading tool",
+        "source_location": "Abstract",
+        "overlap": "Self-interested LLM agents with private costs; VCG-style payments reward cost-aware bidding; decentralised orchestration.",
+        "difference": "Task-level repeated labour market with reputation and subcontracting, prompted strategy notes; no turn-level brigade credit, no budgets or reserve, no weight training."
+      },
+      {
+        "title": "To Spend or to Gain: Online Learning in Repeated Karma Auctions",
+        "url": "https://arxiv.org/abs/2403.04057",
+        "paper_id": 456204,
+        "read_depth": "InsightPro card plus abstract via the reading tool",
+        "source_location": "Abstract; InsightPro entries learning-auctions-pricing-I0359 and P0322 (member evidence works/fails when)",
+        "overlap": "Learning to pace an artificial currency with no outside value from spend/income feedback.",
+        "difference": "Independent repeated auctions with redistribution; no sequential credit coupling or task chain; not LLM agents."
+      },
+      {
+        "title": "Real-Time Bidding by Reinforcement Learning in Display Advertising",
+        "url": "https://arxiv.org/abs/1701.02490",
+        "paper_id": 309943,
+        "read_depth": "InsightPro card plus abstract via the reading tool",
+        "source_location": "Abstract; InsightPro insight learning-auctions-pricing-I0046 member m309943",
+        "overlap": "Budget-constrained sequential bidding by RL with remaining budget in the state.",
+        "difference": "Single advertiser whose payments are costs; here payments become another agent's training credit and the bidder is an LLM trained by preference pairs."
+      },
+      {
+        "title": "Lagrangian or Lyapunov? Multi-Agent Reinforcement Learning under Coupled Finite-Horizon Constraints",
+        "url": "https://arxiv.org/abs/2608.01745",
+        "read_depth": "Abstract read with the reading tool",
+        "source_location": "Abstract",
+        "overlap": "Pacing per-trajectory budgets in MARL with across-episode Lagrange multipliers versus per-slot virtual-queue prices.",
+        "difference": "Radio resource management; no auction, no bucket-brigade credit, no LLMs; we borrow the queue-price variant."
+      },
+      {
+        "title": "Artificial Intelligence and Auction Design",
+        "url": "https://arxiv.org/abs/2202.05947",
+        "read_depth": "Abstract read with the reading tool",
+        "source_location": "Abstract",
+        "overlap": "Learning bidders tacitly suppress bids under first price but not under second price.",
+        "difference": "Independent repeated single-item auctions with Q-learners; motivates our second-price clearing but has no credit chain, budgets or reserve design."
+      },
+      {
+        "title": "Convergence of Pacing Dynamics in Second-Price Auction Markets",
+        "url": "https://arxiv.org/abs/2611.39388",
+        "read_depth": "Abstract read with the reading tool",
+        "source_location": "Abstract",
+        "overlap": "Dual-descent pacing of several budgeted bidders converges under own-spend dominance.",
+        "difference": "Equilibrium theory for ad markets; used as design guidance/risk for our multi-agent dual prices."
+      },
+      {
+        "title": "Impossibility of No-Regret in Multi-Agent Bidding",
+        "url": "https://arxiv.org/abs/2610.36666",
+        "read_depth": "Abstract read with the reading tool",
+        "source_location": "Abstract",
+        "overlap": "Several pacing bidders in repeated second-price auctions.",
+        "difference": "Shows joint no-regret is PPAD-hard and pacing can cycle; a risk for our dual prices, not a competing method."
+      },
+      {
+        "title": "Market-Based Runtime Resource Allocation for LLM Multi-Agent Systems",
+        "url": "https://insightpro-api.einsia.ai/api/v1/papers/206142",
+        "paper_id": 206142,
+        "read_depth": "InsightPro card only (thesis, problem, insight, headline result); not found on arXiv/Crossref, OpenAlex unavailable",
+        "source_location": "InsightPro paper card and insight learning-auctions-pricing-I0403",
+        "overlap": "LLM agents translate plans into structured budget-constrained bids; online clearing allocates shared resources.",
+        "difference": "Allocates runtime resources (GPU/tool slots), not acting turns; no coupling of prices to training credit; training of bidders unknown."
+      }
+    ],
+    "novelty_check": {
+      "search_queries": [
+        "Opening survey: arXiv API date 'budget pacing autobidding reinforcement learning' (429); OpenAlex 'budget pacing autobidding' (429); Crossref 'budget pacing autobidding'; DataCite 'budget pacing auction learning'; arXiv website newest-first 'budget pacing bidding reinforcement learning', 'LLM agents auction bidding multi-agent coordination', 'economy of minds agents'; Crossref 'auto-bidding online advertising survey'; DataCite 'auto-bidding survey' (found survey 2408.07685), 'language model agents auction', 'survey multi-agent reinforcement learning large language model'; Crossref 'bucket brigade credit assignment economy agents'; arXiv API date 'multi-agent LLM auction bidding' (found 2610.22201).",
+        "Cross-check after InsightPro: arXiv website newest-first 'multi-agent LLM credit assignment reinforcement', 'mixed-motive LLM agents reinforcement learning', 'market-based post-training', 'self-orchestration bidding agents', 'karma auctions pacing', 'artificial currency repeated auctions learning', 'karma mechanism', 'budget pacing', 'reserve price autobidding', 'PID Lagrangian constrained reinforcement learning', 'auction credit assignment agents', 'budget-constrained bids LLM agents', 'bidding budget multi-agent LLM', 'virtual agent economies', 'scaling small agents strategy auctions'; arXiv API date 'sequential auction AND reserve price AND agents' (0); DataCite 'bucket brigade reinforcement', 'sequential auctions LLM', 'budget constrained multi-agent bidding reinforcement'; Crossref 'AI and auction design Q-learning collusion', 'storable votes', 'classifier systems bucket brigade bid tax head tax', runtime-market title search; citing 2403.04057 (failed: OpenAlex and Semantic Scholar 429).",
+        "Final search: see final_search (13 groups)."
+      ],
+      "closest_work": "Gemp et al., Decentralized LLM Workflows via Sequential Auctions (arXiv 2610.22201, 15 Oct 2026): same self-interested sequential-auction setting for LLM workflows, same 1st-price/2nd-price/CCV comparison and the same monopsony-collapse diagnosis; remedy is more competitors per role, frozen LLMs with MLP bidders, no reserve, no budgets. Base system: MPT (arXiv 2610.22322), cooperative bid objective. Library: Economy of Minds (paper 202368) and Karma pacing (paper 456204).",
+      "already_done_test": "(a) Reserve price as remedy for monopsony/hold-up in a credit-conserving agent chain: not found (arXiv API and website newest first, DataCite, Crossref; Gemp et al. v1 text search found no reserve). (b) Per-episode bid budgets with learned pacing for turn allocation among LLM agents: not found (closest: EoM cross-episode wealth with fixed bids; paper 206142 budgeted bids for runtime resources; Markets of Minds central allocator with quotas; Jeong et al. budget pacing in MARL without auctions). (c) Counterfactual preference pairs scored with a budget shadow price on ledger-carrying branches plus save-versus-spend pairs: not found; dual-priced terminal valuation itself is standard constrained RL. Verdict: the components are known separately; the coupled combination, the scale-free-share diagnosis and the self-interested MPT setting are not found. A search with no hits is not proof of novelty, and citation-index checks failed.",
+      "remaining_contribution": "(1) Diagnosis specific to revenue-share economies: multiplicative prices make willingness-to-pay ~1 (bid saturation) and pay-your-bid lets monopsonists hold up upstream agents; MPT's 0.2 floor is an implicit reserve. (2) Rules-and-ledger settlement: reserve-priced CCV-style revenue share plus episode budgets, with a hogging bound and an analysed hold-up/participation trade-off, applicable with one agent per role where competition-based remedies are unavailable. (3) Pacing made learnable with truncated branches: ledger-carrying branches, shadow-price branch scores, save-versus-spend pairs for uncontested turns (never trained in MPT). (4) Evaluation of self-interested vs cooperative post-training of trained LLM weights, including a re-attribution test of MPT's credit gain to its implicit floor.",
+      "unresolved_risks": [
+        "Forward citations of MPT, Chang et al. 2020, Karma auctions and Economy of Minds could not be checked in a citation index (OpenAlex and Semantic Scholar HTTP 429 throughout); a very recent follow-up with reserves or budgets cannot be excluded.",
+        "OpenAlex never available; journals/workshops in economics and OR covered only by Crossref/DataCite title searches.",
+        "Learning classifier systems (bid tax, head tax) and Hayek-machine variants may contain minimum-bid or participation-pricing rules close to a reserve; only titles seen.",
+        "Paper 206142 (budget-constrained bids for LLM runtime resources) not found on the web; its training details unknown.",
+        "Technical: second price is only myopically truthful in a dynamic chain; pacing duals may cycle (arXiv 2610.36666); LLM bidders may not become strategic within training budgets, which would remove the hold-up motivation."
+      ],
+      "final_search": [
+        {
+          "group": "F1-F1d",
+          "source": "arXiv website search (export API returned 429 for F1)",
+          "sort": "newest first (announced date)",
+          "query": "monopsony reserve price auction agents; \"credit-conserving Vickrey\"; reserve price sequential auctions learning; \"reserve price\" \"sequential auction\"",
+          "candidates": "Gemp et al. 2610.22201 (read; CCV, no reserve); 2110.13121 seller competition with reserve (economics, listing)",
+          "judgment": "No reserve price used to protect upstream credit in an agent chain; closest remains Gemp et al."
+        },
+        {
+          "group": "F2-F2b",
+          "source": "arXiv website search",
+          "sort": "newest first",
+          "query": "shadow price budget counterfactual; budget-constrained bidding preference optimization",
+          "candidates": "none (genuine no-results pages)",
+          "judgment": "No dual-priced counterfactual preference construction found; absence is not proof."
+        },
+        {
+          "group": "F3-F3b",
+          "source": "arXiv website search",
+          "sort": "newest first",
+          "query": "revenue share credit assignment agents; budget \"bucket brigade\"",
+          "candidates": "none",
+          "judgment": "No budgeted bucket brigade found."
+        },
+        {
+          "group": "F4 (neighbouring field: political economy)",
+          "source": "Crossref",
+          "sort": "relevance",
+          "query": "storable votes intensity of preferences sequential decisions efficiency",
+          "candidates": "Casella, Storable Votes (NBER w9189, 2002) and follow-ups; storable votes vs quadratic voting (2022)",
+          "judgment": "Same principle (budget over sequential decisions reveals intensity), different setting: no prices, credit chain or learning."
+        },
+        {
+          "group": "F5 (neighbouring field: contract theory)",
+          "source": "Crossref",
+          "sort": "relevance",
+          "query": "hold-up problem revenue sharing specific investment reserve",
+          "candidates": "Revenue sharing agreements and hold-up problems in joint projects (JEBO 2024; metadata only, SSRN 403); classic hold-up papers",
+          "judgment": "Hold-up under revenue sharing is a known economic problem; no auction reserve or learning agents."
+        },
+        {
+          "group": "F6 (neighbouring field: evolutionary computation)",
+          "source": "Crossref",
+          "sort": "relevance",
+          "query": "Hayek machine artificial economy agents auction credit assignment",
+          "candidates": "nothing relevant",
+          "judgment": "Not informative; classifier-system taxes remain an unread possible precedent."
+        },
+        {
+          "group": "F7",
+          "source": "OpenAlex",
+          "sort": "relevance",
+          "query": "budget pacing reserve price multi-agent reinforcement learning",
+          "candidates": "HTTP 429, no results",
+          "judgment": "Failed; not counted as checked."
+        },
+        {
+          "group": "F8-F8b",
+          "source": "arXiv website search",
+          "sort": "newest first",
+          "query": "pacing \"LLM agents\"; \"budget pacing\" multi-agent",
+          "candidates": "Jeong et al. 2608.01745 (abstract read): Lagrangian vs Lyapunov pacing of per-trajectory budgets in MARL; HOBA 2607.24779",
+          "judgment": "Closest for pacing only; no auction or credit chain; we add its queue-price idea as a variant."
+        },
+        {
+          "group": "F9-F9c",
+          "source": "arXiv export API",
+          "sort": "submitted date, newest first",
+          "query": "abs:\"agent economy\" AND abs:budget; abs:auction AND abs:\"credit assignment\"; abs:\"reserve price\" AND abs:\"reinforcement learning\"",
+          "candidates": "Markets of Minds 2610.32190 (abstract read); 2603.15639; CASI 2610.20293; EoM; 2210.10278; 1711.10279; 2508.08325",
+          "judgment": "None combines reserve or budget with an agent credit chain."
+        },
+        {
+          "group": "F10 (neighbouring field: karma economies, transport)",
+          "source": "DataCite",
+          "sort": "relevance",
+          "query": "karma mechanism multi-agent",
+          "candidates": "ETH 2026 reports on MARL learning of karma bidding strategies (titles only)",
+          "judgment": "Learned bidding of artificial currency in traffic; no task chain or credit coupling."
+        },
+        {
+          "group": "F11",
+          "source": "arXiv website search",
+          "sort": "newest first",
+          "query": "\"self-interested\" \"LLM agents\" auction",
+          "candidates": "none",
+          "judgment": "No additional neighbour."
+        },
+        {
+          "group": "F12",
+          "source": "arXiv export API",
+          "sort": "newest first",
+          "query": "abs:\"first-price\" AND abs:collusion AND abs:learning",
+          "candidates": "Banchio & Skrzypacz 2202.05947 (abstract read); 2312.00243; 2407.03521",
+          "judgment": "Supports second-price clearing; no overlap with the contribution."
+        },
+        {
+          "group": "F13-F13b",
+          "source": "arXiv website search",
+          "sort": "newest first",
+          "query": "agent swarm bidding; \"bucket brigade\" LLM",
+          "candidates": "MPT 2610.22322; robot auction-consensus allocation 2608.15884, 2605.21932",
+          "judgment": "No MPT follow-up with budgets or reserves found (as of 2026-12-18)."
+        }
+      ],
+      "closest_outside_library": "Gemp, Trivedi, Fisch, Huot, Kaisers, Lapata, Cohen, Agarwal, Larson, Eisenstein, 'Decentralized LLM Workflows via Sequential Auctions', arXiv 2610.22201, submitted 15 Oct 2026. Overlap: self-interested agents in sequential auctions for LLM pipelines; 1st price vs 2nd price vs credit-conserving Vickrey; empirical monopsony collapse of upstream value. Difference: they avoid monopsony by adding competitors per role and list monopsony collapse as a limitation; frozen LLM backbones with MLP bidders; additive prices; myopic bidders; no reserve price, no budgets or pacing. Our reserve/budget layer targets precisely the one-agent-per-role case, with trained LLM weights and learned pacing. For the pacing component alone the closest outside work is Jeong et al., arXiv 2608.01745 (2026). This outside work is closer to the core contribution than anything in the library (Economy of Minds 202368, Karma 456204).",
+      "library_web_crosscheck": [
+        {
+          "entry": "multi-agent-coordination-P0146",
+          "library_says": "RL for LLM multi-agent collaboration cannot separate contributions; coupled turn-taking trajectories unbalance optimisation.",
+          "web_found": "arXiv newest-first (2026-12-18): 2612.28717 (Dec 2026), 2610.29427 (Oct 2026), 2609.28963 (Sep 2026) single-agent multi-turn credit; MPT 2610.22322 (Oct 2026, full text) multi-agent but cooperative bids.",
+          "agree": "Yes; unsolved for self-interested swarms.",
+          "change": "Problem narrowed to turn-taking swarms whose agents post-train on their own ledger income."
+        },
+        {
+          "entry": "cooperation-norms-P0033",
+          "library_says": "Mixed-motive individual rewards misaligned with welfare; market incentive mechanisms among techniques.",
+          "web_found": "AgentLance 2608.23867 (Aug 2026, abstract) and Gemp et al. 2610.22201 (Oct 2026, HTML Sec. 1-7) study self-interested LLM markets with frozen LLMs; arXiv search 'mixed-motive LLM agents reinforcement learning' found nothing closer.",
+          "agree": "Yes.",
+          "change": "Act on pricing rules (reserve, budget) instead of reward shaping."
+        },
+        {
+          "entry": "learning-auctions-pricing-P0127",
+          "library_says": "Bidders learn poorly: discontinuous payoffs, censoring, budgets.",
+          "web_found": "Banchio & Skrzypacz 2202.05947 (2022, abstract): tacit collusion under first price, not second; Yang, Kumar, Kroer 2610.36666 (Oct 2026, abstract): joint no-regret impossible for pacing bidders.",
+          "agree": "Yes, sharpened by format effect.",
+          "change": "Second-price clearing; PI-damped duals; slow reserve updates."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0046 (borrowed)",
+          "library_says": "Budgeted sequential bidding must price remaining budget against future opportunities.",
+          "web_found": "RLB 1701.02490 (2017, abstract via tool); GRPO autobidders 2608.28199 (Aug 2026, abstract): bid or pacing multiplier as MDP action under budget; HOBA 2607.24779 (Jun 2026, listing).",
+          "agree": "Yes.",
+          "change": "Budget in the bid prompt; shadow price at branch truncation."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0359 / P0322 (borrowed)",
+          "library_says": "Artificial currency must be paced from spend/income feedback, not fixed-rate spending.",
+          "web_found": "2403.04057 (AAMAS 2025, abstract); later: karma for cooperative MAPF 2604.07970 (Apr 2026, abstract), model-free DPG karma 2605.11042 (May 2026, listing), ETH 2026 MARL karma bidding reports (titles); citation index failed (429).",
+          "agree": "Yes; no contradiction found.",
+          "change": "Lambda learned from blocked/leftover feedback; karma (redistribution) variant rejected as main design because of self-dealing."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0165 (borrowed)",
+          "library_says": "Reserves change constrained buyers' bids endogenously; anonymous posted prices approximately optimal.",
+          "web_found": "2209.04748 (2022/2023, abstract): ML-advice personalised reserves give individual welfare guarantees for autobidders.",
+          "agree": "Yes, extended.",
+          "change": "Anonymous fixed reserve as default, role-personalised reserve as variant, downstream participation constraint in the analysis."
+        },
+        {
+          "entry": "learning-auctions-pricing-I0174 / P0119 / P0240 (constraints)",
+          "library_says": "Bidders manipulate learned reserves; reserves changed after bids hurt commitment.",
+          "web_found": "arXiv API 'reserve price AND reinforcement learning': 2210.10278, 1711.10279, 2508.08325 (listings), consistent.",
+          "agree": "Yes.",
+          "change": "Reserve rule published before each iteration; learned reserves updated slowly from contested prices only."
+        },
+        {
+          "entry": "constrained-learning-I0085 (borrowed)",
+          "library_says": "Primal-dual updates with PI-damped multipliers coordinate return and cumulative constraints.",
+          "web_found": "PID Lagrangian 2007.03964 (2020) and predictive Lagrangian 2501.15217 (2025) (listings); Jeong et al. 2608.01745 (2026, abstract): across-episode multipliers pace per-trajectory budgets slowly, per-slot queue prices fast but need calibration.",
+          "agree": "Partially qualified.",
+          "change": "Added per-turn queue-price variant lambda_i(t)."
+        },
+        {
+          "entry": "constrained-learning-P0190 (borrowed)",
+          "library_says": "Same state with different remaining budget has different feasible futures.",
+          "web_found": "Consistent with RLB 1701.02490 (budget in state).",
+          "agree": "Yes.",
+          "change": "Bid policy conditioned on remaining budget and turns."
+        },
+        {
+          "entry": "learning-auctions-pricing-P0360 (neighbour)",
+          "library_says": "Second-price pacing equilibria are hard to compute.",
+          "web_found": "Afiouni & Kroer 2611.39388 (29 Nov 2026, abstract): own-spend dominance gives uniqueness and contracting dual descent; Yang et al. 2610.36666: cycling possible.",
+          "agree": "Qualified.",
+          "change": "Stated hypothesis that role-specialised swarms satisfy own-spend dominance; monitor lambda oscillation."
+        },
+        {
+          "entry": "paper 202368 (Economy of Minds, neighbour)",
+          "library_says": "Frozen LLM, fixed bids, wealth, rent, bankruptcy.",
+          "web_found": "arXiv 2606.02859 abstract and HTML Sec. 1-2 excerpt; Gemp et al. (Oct 2026) state EoM agents 'are not economic actors'; MPT (Oct 2026) trains weights.",
+          "agree": "Yes.",
+          "change": "Increment framed as per-episode budgets with learned pacing in trained weights and self-interested bids."
+        },
+        {
+          "entry": "paper 206142 / learning-auctions-pricing-I0403 (neighbour)",
+          "library_says": "LLM agents translate plans into budget-constrained bids for shared runtime resources.",
+          "web_found": "Not found: arXiv website title/keyword searches (0), Crossref title search (no match), OpenAlex 429.",
+          "agree": "Unknown.",
+          "change": "Recorded as unresolved risk; only the card is relied upon."
+        }
+      ]
+    },
+    "experiment": "Sketch only; nothing has been run. Testbeds: (a) synthetic relay task with controllable monopsony structure, private role bonuses and a known team optimum (undecided: small LLMs or tabular bidders); (b) MPT deep-research swarm (3 x gemma-4-E2B, OpenResearcher), the cheapest released MPT setting; (c) if resources allow, Minecraft Iron Pickaxe (strongest monopsony structure). Arms: B0 MPT as released; B1 B0 with self-interested bid objective; B2 B1 + second price without reserve; B3 B1 + second price + reserve; B4 B3 + budgets without shadow price; B5 full Paced Brigade; B6 B5 with full-episode branches (expensive oracle); cooperative-mode B0/B5; constant-share ablation of MPT for the re-attribution test. Sweeps r in {0.2,0.4,0.6}, kappa in {1.5,2,3,inf}; PI dual vs queue-price variant. Measures: team reward; mean share on uncontested turns; upstream credit for enabling actions; hogging index (fraction of contested turns won by the agent whose counterfactual branch scored lower); top-level tie rate; usable preference pairs per episode; budget-exhaustion time and wins on designated critical turns; lambda vs budget-jitter slope; collusion signatures in the public channel. Predictions: P1 selfish MPT shows falling uncontested shares, more ties and lower team reward than cooperative MPT; P2 inverted U of reward in r; P3 bids monotone in counterfactual value gap only with lambda>0; P4 shadow-priced truncated branches match full-episode spending timing; P5 no loss for loose budgets in cooperative mode; P6 constant floor share recovers much of MPT's learned-vs-random credit gap (about 42 vs 31). Distinguishing explanations: if B3 recovers B0 without budgets, hold-up (not saturation) was the main failure; if B4 << B5 << B6 fails to hold, the truncation story is wrong. Resources: about MPT's scale for (b) (4 GPUs for RL plus CPU search services); ledger costs nothing; save-versus-spend pairs add at most about 25% branch compute if capped at one per episode (estimate). Undecided: exact private-bonus design, budget asymmetry across roles, whether to skip or reopen empty auctions.",
+    "failure_conditions": [
+      "Self-interested bid training in MPT does not lower uncontested-turn shares or raise top-level ties (P1 false): the hold-up/saturation diagnosis is wrong for LLM bidders.",
+      "Team reward is flat or monotone in the reserve r under self-interested training: the reserve is not acting on hold-up.",
+      "Budgets lower team reward at every kappa < infinity in both modes with no gain in tie rate or usable pairs: the budget only constrains.",
+      "Shadow-price scoring does not shift spending later than unpriced truncated branches, or the dual lambda disagrees strongly with the budget-jitter slope.",
+      "Dual prices keep oscillating despite PI damping and the queue variant (as arXiv 2610.36666 warns).",
+      "Agents coordinate via the public channel to sit at the reserve on every turn and team reward falls below MPT: the reserve bounds but does not prevent harmful collusion.",
+      "A prior or concurrent paper with a reserve or episode budgets in a sequential agent auction with trained bidders is found: novelty shrinks to the pacing construction."
+    ],
+    "scientific_potential": "Conditional, moderate-to-high. If it holds, MPT-style market post-training becomes usable with self-interested agents and one agent per role (the realistic multi-owner case), with a principled account of what a revenue-share bid can express and a learnable notion of when to spend. Relative to the strongest related work the remaining contribution is substantive: Gemp et al. fix monopsony by adding competitors, keep LLMs frozen and bidders myopic; MPT assumes cooperative bidding; autobidding and karma work have no credit chain. Strongest grounds: Gemp et al.'s empirical monopsony collapse; Banchio & Skrzypacz's learned bid suppression under pay-your-bid; elementary, checkable derivations (hold-up region a<V<a/p, participation r<=(V-c)/(V+lambda), paced share (v+rho)/(v+lambda)); verifiable MPT code facts (uncontested turns never train bids, 4-turn branches, 0.2 floor). Weakest link: LLM bidders trained by Bradley-Terry on five discrete levels may not become strategic within realistic budgets, in which case hold-up does not appear and the reserve/second-price parts lose motivation; second, budgets may block the agent that truly needs many turns. Key conditions: P1 and P2 hold on at least one MPT task; dual prices settle (own-spend dominance plausible in role-specialised swarms, my inference). If P1 fails, the remainder (budgets with dual-priced branches in cooperative MPT plus the re-attribution finding) is workshop-level unless budgets clearly beat MPT. Experimental completeness is nil at this stage and is judged separately from potential."
+  }
+]

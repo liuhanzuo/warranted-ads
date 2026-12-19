@@ -1,0 +1,295 @@
+[
+ {
+  "title": "Bundle-and-Test: Package Bids with Counterfactual-Unbundling Hold-Harmless Settlement for Market-Based Post-Training of Semi-Decentralised LLM Agent Swarms",
+  "problem": "Core InsightPro problem (returned by the API this run; main domain multi-agent-coordination): multi-agent-coordination-P0037 (9 papers) - LLM multi-agent systems fail to convert member capabilities into group performance because role hand-offs and joint actions are not coordinated ('strong local capabilities do not guarantee correct role handoffs ... or joint actions'). Same obstacle in neighbouring domains: coop-marl-P0059 (27 papers; independent sampling lacks action correlation), multi-agent-coordination-P0146 (15 papers; sequential turn-taking RL cannot separate team contributions), cooperation-norms-P0090 (local rewards ignore collective externalities), learning-auctions-pricing-P0312 (complementarity: an item's value depends on the whole bundle). Importance: MPT (arXiv 2610.22322) showed that learned bids for the right to act beat fixed orchestration (41.5 vs 25.4 for GoA on Iron Pickaxe), and its tasks are prerequisite chains (logs->table->pickaxe->ore; search->open->find). Obstacle: MPT's sealed bids price one turn at a time. An enabling agent is exposed - it cannot condition its bid on a specific partner acting next (the exposure problem of sequential single-item auctions). Symptoms: bids saturate at 0.8 and ties are broken at random (MPT App. C), and backward credit decays multiplicatively. Coordination that does emerge is unpriced: EoM (library 202368, App. C.5) shows cartels become the unit of selection and may form monopolies, and MPT's code needed a winner-only rent to stop turn grabbing. Private local incentives in our semi-decentralised setting make tying and hoarding more likely. Status after web check: the per-turn credit part of P0146 has been advanced by 2026 work (C3, COSAC 2604.17693, LEMON 2605.14483, RoleFlow 2610.30429), but all of these take who-acts-when as given. No work found gives decentralised learned turn markets a way to express and price cross-agent complementarity, so the allocation-side obstacle remains unsolved.",
+  "mechanism": "Setting: N agents with separate weights; public append-only channel C; platform P that only validates signatures, clears by a fixed rule, keeps the ledger (credits = training signals) and runs counterfactual twins during training; mixed motives (utility = ledger credit + private epsilon_i, e.g. per-acted-turn bonus lambda or role KPI); optional private observations. (1) Bid language, mixed bundling: each turn an agent emits an MPT singleton bid b in {0,.2,.4,.6,.8}. It may also post a package proposal P=(sigma=(i1..ik), 2<=k<=4, entry share beta), with the proposer = i1. Members endorse (accept, with binding internal pass-back shares q for their slots) or decline. A package is valid iff all members endorse. (2) Clearing: max over singletons and valid packages; a package wins ties against singletons (ablated). The winner reserves k slots. A scheduled member may RELEASE at its slot, which dissolves the package. Non-members skip bidding during held slots. A contestable variant is an ablation. (3) Action credit: the unchanged MPT bucket brigade, v_t = r_t + beta_{t+1} v_{t+1}, r~_t = (1-beta_t) v_t - rent, using beta at entry and q at internal slots; REINFORCE with a per-agent baseline. (4) Counterfactual-unbundling (CU) test, training only: restore s_t. Branch A executes the package (realised length k') plus H singleton turns. Branch B is an unbundled twin with packages disabled for k'+H turns. U_j^X = j's brigade credit in the window, including rent and the predecessor's pass-back. Delta = R^A - R^B. (5) Hold-harmless settlement: outsiders get u_j = U_j^B; members get u_m = U_m^A + w_m * sum_{j not in M}(U_j^A - U_j^B). Proposition from brigade conservation: (a) budget balance relative to A; (b) outsiders' payoff is invariant to whether the package forms; (c) the members' joint gain = sum_j(U_j^A - U_j^B) = Delta - (rent^A - rent^B). A coalition therefore profits iff the bundle creates swarm value, and hoarding packages pay their full externality. (6) Package decisions are trained with MPT-style Bradley-Terry pairs: proposer (with vs without proposal, <=3 resamples) and endorser (accept vs decline). Pairs are ordered by the agent's own settled utility + private epsilon. PB-team orders by Delta as a cooperative reference. Singleton bids are trained as in MPT. Borrowed insights and how they shaped the design: learning-auctions-pricing-I0042 (learning-auctions-pricing; CA efficiency depends on whether prices express combinatorial preferences) -> diagnosis and package language. learning-auctions-pricing-P0312 / paper 376967 (bundles destroyed by exits; price-freezing commitment) -> binding co-signed packages and an explicit RELEASE. coop-marl-I0142 (coop-marl; counterfactual/coalition rewards and transfers) -> coalition-level twin counterfactual with budget-balanced transfer. multi-agent-coordination-I0072 (replace/remove counterfactual influence) -> the unbundled twin as a replacement counterfactual. learning-auctions-pricing-I0414 / paper 205969 (pay relative to runner-up) -> settlement relative to the executable alternative allocation. cooperation-norms-I0112 + paper 457073 (enforceable contracts; single proposer) -> ledger enforcement and a single proposer. coop-marl-I0257 / coop-marl-P0051 (macro-action boundaries; commit vs switch) -> short K, settlement at realised k', RELEASE. EoM 202368 (multi-agent-coordination; cartels persist) -> the settlement targets cartel capture.",
+  "previous_work": [
+   {
+    "title": "Learning Self-Orchestration in Decentralized Agent Swarms",
+    "url": "https://arxiv.org/abs/2610.22322",
+    "read_depth": "full text (local copy /scratch/arxiv_2610.22322/paper.txt and repo code); Section 2 also read via fetch tool (html chars 0-18000)",
+    "source_location": "abstract, Sec. 1-2 (bids, revenue share, counterfactual bid training), App. C case studies; code auction.py, engine.py, counterfactual_driver.py",
+    "overlap": "Base mechanism: sealed bids as revenue shares, bucket-brigade credit, counterfactual branches and a Bradley-Terry bid loss; restore-and-branch machinery reused by the CU test",
+    "difference": "Single-turn bids only; no package bids, no coalition pricing, no outsider/insider settlement, no analysis of mixed motives or cartels"
+   },
+   {
+    "title": "Economy of Minds: Emerging Multi-Agent Intelligence with Economic Interactions",
+    "url": "https://arxiv.org/html/2606.02859",
+    "paper_id": 202368,
+    "read_depth": "fetch tool: html chars 0-23000 and 55000-91000",
+    "source_location": "abstract, Sec. 1-2.4, App. C.4 (bucket brigade = ordered marginal contributions), App. C.5 (collusion and cartels)",
+    "overlap": "Auctions for the right to act with payments to predecessors; identifies cartels as the unit of selection and possible monopolies",
+    "difference": "Fixed bids and frozen weights with wealth/bankruptcy evolution; no bundles; analyses cartel survival but does not price coalitions"
+   },
+   {
+    "title": "Decentralized Reinforcement Learning: Global Decision-Making via Local Economic Transactions",
+    "url": "https://arxiv.org/abs/2007.02382",
+    "read_depth": "fetch tool: abs page 0-4000; html chars 0-3000 and 9000-27000",
+    "source_location": "abstract, Sec. 4-5 (cloned Vickrey society, primitives as options in semi-MDPs)",
+    "overlap": "Learned auction society where primitives can be options, i.e. single-agent temporal bundles; dominant-strategy alignment",
+    "difference": "No cross-agent co-signed packages, no counterfactual synergy settlement, no mixed motives, not LLM post-training"
+   },
+   {
+    "title": "Learning to Negotiate via Voluntary Commitment",
+    "url": "https://arxiv.org/abs/2503.03866",
+    "paper_id": 213884,
+    "read_depth": "fetch tool: abstract page; library record",
+    "source_location": "abstract; InsightPro entries cooperation-norms-P0108 / I0053",
+    "overlap": "Agents voluntarily commit to joint future plans that bind only with all relevant agents' agreement; incentive-compatible learning",
+    "difference": "No auction or turn market, no competition between packages and singleton bids, no bucket-brigade credit, no externality settlement for non-members; small MARL games, not LLM post-training"
+   },
+   {
+    "title": "Mediated Multi-Agent Reinforcement Learning",
+    "url": "https://arxiv.org/abs/2306.08419",
+    "paper_id": 457027,
+    "read_depth": "fetch tool: abstract page; library record",
+    "source_location": "abstract; InsightPro entry cooperation-norms-I0053",
+    "overlap": "Counterfactual returns of joining vs leaving a cooperating group; voluntary delegation with incentive constraints",
+    "difference": "A central mediator acts for delegators (our platform never acts); no market, no package bids"
+   },
+   {
+    "title": "Get It in Writing: Formal Contracts Mitigate Social Dilemmas in Multi-Agent RL",
+    "url": "https://arxiv.org/abs/2208.10469",
+    "paper_id": 457073,
+    "read_depth": "fetch tool: abstract page; library record",
+    "source_location": "abstract; InsightPro entry cooperation-norms-I0112",
+    "overlap": "Voluntary binding transfers align incentives; single-proposer contracts",
+    "difference": "Transfers conditioned on observed outcomes; no turn allocation, no package bids, no counterfactual twin"
+   },
+   {
+    "title": "Shapley-Coop: Credit Assignment for Emergent Cooperation in Self-Interested LLM Agents",
+    "url": "https://arxiv.org/abs/2506.07388",
+    "paper_id": 189137,
+    "read_depth": "fetch tool: abstract page and html chars 0-16000",
+    "source_location": "abstract, Sec. 1 introduction, method overview",
+    "overlap": "Self-interested LLM agents negotiate prices for temporary collaborations from marginal contributions",
+    "difference": "Prompt-level workflow with LLM-estimated Shapley values; no learned bidding, no measured counterfactual, no turn market"
+   },
+   {
+    "title": "Markets, Not Planners: Decentralized Orchestration of LLM Agents with Private Information",
+    "url": "https://arxiv.org/abs/2608.23867",
+    "read_depth": "fetch tool: html chars 0-18000",
+    "source_location": "abstract, Sec. 1-3.4 (market design, second-score payments, subcontracting)",
+    "overlap": "Decentralised market with private information, VCG-style payments, complex tasks via subcontracting",
+    "difference": "Task-level procurement with reported costs and manager decomposition; prompt notes instead of weight training; no turn-level packages and no synergy test"
+   },
+   {
+    "title": "COSAC: Counterfactual Credit Assignment in Sequential Cooperative Teams",
+    "url": "https://arxiv.org/abs/2604.17693",
+    "read_depth": "fetch tool: html chars 0-18000",
+    "source_location": "abstract, Sec. 1-2",
+    "overlap": "Counterfactual credit for sequential LLM teams with pairwise interaction features",
+    "difference": "Fixed agent order; a credit estimator, not an allocation language or settlement"
+   },
+   {
+    "title": "Scaling Small Agents Through Strategy Auctions",
+    "url": "https://openreview.net/forum?id=elXuA5wTWV",
+    "read_depth": "abstract from OpenReview API record (not via fetch tool)",
+    "source_location": "abstract",
+    "overlap": "Agents bid with whole strategic plans scored by cost and value",
+    "difference": "One agent per task, no training, no cross-agent bundles"
+   },
+   {
+    "title": "CASI: Credit Assignment via Set Intervention for Agentic Retrieval",
+    "url": "https://arxiv.org/abs/2610.20293",
+    "read_depth": "abstract from saved arXiv search record",
+    "source_location": "abstract",
+    "overlap": "Snapshot-grounded counterfactual set interventions to measure coalition-dependent (non-additive) value of jointly generated actions",
+    "difference": "Within-set Shapley credit for one policy's retrieval actions; no multi-agent market, no packages competing with singletons, no outsider settlement"
+   },
+   {
+    "title": "Package Bidding: Vickrey vs. Ascending Auctions",
+    "url": "https://doi.org/10.2307/3502971",
+    "read_depth": "title and venue only (Crossref record)",
+    "source_location": "Crossref metadata",
+    "overlap": "Package bidding as the remedy for the exposure problem under complementarities",
+    "difference": "Bidders with given values; no learning agents, no credit assignment"
+   }
+  ],
+  "novelty_check": {
+   "search_queries": [
+    "Opening survey (18 groups; arXiv HTML newest-first, Crossref, OpenReview; arXiv API and OpenAlex failed with 429): e.g. 'market-based post-training agents bidding', 'combinatorial auction LLM agents', 'package bidding reinforcement learning', 'bucket brigade credit assignment language model agents'",
+    "Cross-check (about 40 groups): CC-1..10, CC-ax1..12, CC2-ax1..10, e.g. '\"agent economy\" LLM', 'package auction agents', 'coalition formation LLM agents', 'commitment \"multi-agent reinforcement learning\"', 'counterfactual credit multi-agent LLM training', 'macro-action multi-agent reinforcement learning', 'corporate classifier system rule linkage corporations'",
+    "Final search (30+ groups): fs_ax1..10, fs2_ax1..8 (arXiv HTML newest-first), fs_cr1..3 (Crossref), fs_orv1..5 (OpenReview), fs_oa1 (OpenAlex, failed), InsightPro semantic (all domains + 4 domains)",
+    "InsightPro: domains/search x3; semantic searches on auctions/agents, VCG, contracts, difference rewards, macro-actions, Vickrey society, complementarity; entries P0037, P0146, P0059, P0090, P0108, I0142, I0042, P0312, I0257, P0051, I0112, I0414, I0053, I0242; papers 202368, 457073, 189137, 98545, 103118, 453113, 206142, 376967, 205969, 213884, 457027, 95272"
+   ],
+   "closest_work": "Inside library: 213884 Learning to Negotiate via Voluntary Commitment and 457027 Mediated MARL (voluntary joint commitments; counterfactual join/leave returns), plus 202368 Economy of Minds (market with cartel analysis). Outside library: MPT 2610.22322 (base), Chang et al. 2020 (options in a Vickrey society = single-agent temporal bundles), AgentLance 2608.23867 (market with VCG-style payments and subcontracting), COSAC/C3/MACA/CASI (counterfactual coalition credit).",
+   "already_done_test": "Already done: package/combinatorial bidding (economics, CBBA robotics, electricity markets); single-agent temporally extended bids in an RL auction society (Chang et al. 2020); voluntary unanimous commitments to joint plans with counterfactual IR comparisons (2503.03866, 2306.08419); coalition-level counterfactual credit (MACA, difference rewards, COSAC, CASI). Not found: (1) a package language inside a learned turn-allocation market (MPT/EoM type) in which co-signed cross-agent schedules compete with singleton bids under a fixed platform rule and keep bucket-brigade credit semantics; (2) a hold-harmless counterfactual-unbundling settlement on brigade credits that makes the coalition's joint gain equal measured synergy and leaves outsiders invariant; (3) complementarity-dial and cartel-threshold (lambda*) tests in LLM post-training.",
+   "remaining_contribution": "A missing allocation primitive for decentralised learned agent markets: expressing and pricing cross-agent complementarity. This turns coalitions from a failure mode (EoM C.5) into a priced, tested coordination tool. It comes with a simple provable accounting property (budget balance, outsider invariance, joint gain = synergy) and falsifiable predictions about when bundling helps (complementarity c, hand-off decay d) and when it is captured (lambda*). The increment is integration plus predictions, not a new estimator or theorem.",
+   "unresolved_risks": [
+    "Citation graphs unavailable (OpenAlex 429 all run, retry-after 52685 s; Semantic Scholar 429): forward citations of MPT/EoM/Voluntary Commitment not traced",
+    "arXiv API 429 throughout; HTML search uses AND semantics, so 0-hit rows are weak evidence (it missed 2503.03866 on a phrase query)",
+    "Many works checked only at abstract/title level (SALE, C3, MACA, Agora, STAR, CASI, cartel and coalition papers, classical package-bidding literature)",
+    "Late-2026 workshop papers may already add package bids to LLM agent markets",
+    "Technical: LLM agents may not learn to propose useful packages without SFT; Delta may be too noisy (terminal rewards); twin cost may cancel gains at matched FLOPs; endorsement bargaining may stall"
+   ],
+   "final_search": [
+    {
+     "group": "fs_ax1-10",
+     "source": "arXiv HTML search",
+     "sort": "newest first (announced date)",
+     "queries": "'\"joint bid\" agents'; 'bundle multi-agent LLM auction'; 'counterfactual bundle synergy agents'; 'collusion LLM agents auction mechanism'; 'learned bidding turn allocation agents'; 'residual claimant team production reinforcement'; 'coalition counterfactual credit multi-agent reinforcement'; 'options auction agents semi-MDP'; 'bid plan multi-step LLM agents market'; 'complementary actions handoff multi-agent reinforcement learning'",
+     "relevant_found": "2106.00285 Shapley Counterfactual Credits for MARL (credit estimator); others unrelated or 0 hits",
+     "judgment": "no overlap with the core contribution"
+    },
+    {
+     "group": "fs2_ax1-8",
+     "source": "arXiv HTML search",
+     "sort": "newest first",
+     "queries": "'\"package bids\"'; '\"combinatorial bids\" agents'; '\"voluntary commitment\" agents'; 'mediator multi-agent reinforcement learning cooperation'; 'cartel LLM agents'; 'counterfactual coalition agents'; 'bundle turn-taking agents'; 'joint plan LLM agents reinforcement learning'",
+     "relevant_found": "2502.09420 package bids in electricity CAs; 2306.08419 Mediated MARL; 2612.16607 Collusion Is a Game (Dec 2026) and 2610.28787 Is Anyone Enforcing the Cartel? (Oct 2026); 2610.20293 CASI (Oct 2026); 2608.17932 Collective Counterfactual Planning",
+     "judgment": "cartel papers audit/diagnose collusion and support the risk premise; CASI measures coalition value within one policy's action set; none adds packages to a learned turn market or settles outsiders"
+    },
+    {
+     "group": "fs_cr1-3",
+     "source": "Crossref (auction economics, marketing, organisational economics)",
+     "sort": "relevance",
+     "queries": "'package bidding exposure problem complementarities sequential auctions'; 'bundle versus component pricing experiment complementarity measurement'; 'Alchian Demsetz team production residual claimant'",
+     "relevant_found": "Ausubel & Milgrom Package Bidding (2002); Package Auctions and Combinatorial Bidding (CUP 2004); Component versus bundle pricing (1995); Alchian & Demsetz (1972)",
+     "judgment": "grounding for the package language and residual-claimant settlement, not overlap"
+    },
+    {
+     "group": "fs_oa1",
+     "source": "OpenAlex",
+     "sort": "relevance",
+     "queries": "'package bidding reinforcement learning agents complementarities'",
+     "relevant_found": "FAILED: HTTP 429 on every retry",
+     "judgment": "not counted as searched"
+    },
+    {
+     "group": "fs_orv1-5",
+     "source": "OpenReview API v2 notes/search",
+     "sort": "relevance",
+     "queries": "'package bids language model agents reinforcement learning'; 'combinatorial auction turn allocation agents'; 'collusion cartel agent economy bucket brigade'; 'counterfactual synergy coalition credit agents'; 'bundle pricing reinforcement learning multi-agent coordination'",
+     "relevant_found": "COLOSSEUM; Accidental AI Cartel (ICLR 2027 sub.); CATS (NeurIPS 2026 WS); Counterfactual Supervision (ICLR 2027 sub.); C3",
+     "judgment": "collusion audits and credit estimators; no package market"
+    },
+    {
+     "group": "fs_sem",
+     "source": "InsightPro semantic search (all domains; coop-marl, cooperation-norms, learning-auctions-pricing, multi-agent-coordination)",
+     "sort": "semantic score",
+     "queries": "'agents co-sign package bids for multi-step joint plans across agents; the package is priced by comparing its return against an unbundled counterfactual replay from the same state; non-members are held harmless and members are residual claimants'",
+     "relevant_found": "cooperation-norms-P0108 / I0053 (213884, 457027); multi-agent-coordination-I0072; learning-auctions-pricing-I0065 / I0242",
+     "judgment": "library-closest items concern commitments and mediators, not markets"
+    }
+   ],
+   "closest_outside_library": [
+    {
+     "work": "Learning Self-Orchestration in Decentralized Agent Swarms (MPT), arXiv 2610.22322",
+     "date": "2026-10",
+     "overlap": "Learned sealed bids for the right to act, bucket-brigade credit, counterfactual BT bid training",
+     "difference": "Single-turn bids only; no packages, no coalition settlement"
+    },
+    {
+     "work": "Markets, Not Planners: Decentralized Orchestration of LLM Agents with Private Information (AgentLance), arXiv 2608.23867",
+     "date": "2026-08",
+     "overlap": "Agent market with private information, VCG-style payments, subcontracting",
+     "difference": "Task-level procurement and prompt notes, no weight training, no turn-level packages or unbundling test"
+    },
+    {
+     "work": "Decentralized Reinforcement Learning: Global Decision-Making via Local Economic Transactions (Chang et al.), arXiv 2007.02382, ICML 2020",
+     "date": "2020-07",
+     "overlap": "Auction society whose primitives can be options (single-agent temporal bundles)",
+     "difference": "No cross-agent co-signed packages, no synergy settlement, not LLMs"
+    }
+   ],
+   "library_web_crosscheck": [
+    {
+     "entry": "multi-agent-coordination-P0037 (core problem)",
+     "library_says": "LLM MAS fail to turn member capabilities into group performance; hand-offs and joint actions are not coordinated",
+     "web_found": "MPT 2610.22322 (2026-10) improves coordination with learned single-turn bids; COSAC 2604.17693, C3, RoleFlow 2610.30429 (2026) improve credit with a fixed order; no package language found",
+     "agree": "yes - still open on the allocation side",
+     "change": "framed the obstacle as allocation expressiveness (exposure), not credit only"
+    },
+    {
+     "entry": "coop-marl-P0059 (cross-domain core)",
+     "library_says": "independent per-step choices lack action correlation, giving incompatible joint behaviour",
+     "web_found": "macro-action MARL (arXiv search, 34 hits) and Chang et al. 2020 handle single-agent temporal extension",
+     "agree": "yes, partially solved for single-agent temporal bundles",
+     "change": "dropped single-agent commitment windows (C2) as the contribution; kept them as a baseline"
+    },
+    {
+     "entry": "multi-agent-coordination-P0146",
+     "library_says": "RL for sequential turn-taking LLM teams cannot separate contributions",
+     "web_found": "C3 (CoRR 2026), COSAC (2026-04), LEMON/COLLATOR 2605.14483, Counterfactual Supervision (ICLR 2027 sub.)",
+     "agree": "no - largely advanced by 2026 work",
+     "change": "no new per-turn estimator claimed; MPT+C3-style credit added as a baseline (prediction P5)"
+    },
+    {
+     "entry": "cooperation-norms-P0090 (papers 189137, 98545)",
+     "library_says": "self-interested LLM agents: local rewards ignore externalities; marginal contributions hard to compute",
+     "web_found": "Shapley-Coop 2506.07388 (LLM-estimated Shapley); cartel papers 2612.16607 (2026-12), 2610.28787 (2026-10)",
+     "agree": "yes",
+     "change": "measured counterfactual (twin) instead of LLM-estimated marginal contributions; C4 rejected"
+    },
+    {
+     "entry": "coop-marl-I0142",
+     "library_says": "counterfactual/coalition rewards and transfers build individual signals; inaccurate estimates distort",
+     "web_found": "MACA (AISTATS 2025) coalition advantages; CASI 2610.20293 (2026-10) set interventions",
+     "agree": "yes",
+     "change": "used an executed twin rather than a learned critic; added a sign-consistency test (P4/F3)"
+    },
+    {
+     "entry": "learning-auctions-pricing-I0042",
+     "library_says": "CA efficiency depends on whether prices can express combinatorial preferences",
+     "web_found": "Ausubel & Milgrom 2002 package bidding; 2502.09420 package bids (2025); SALE (ICML 2026) plan bids without bundles across agents",
+     "agree": "yes",
+     "change": "agent-proposed, length-bounded packages instead of central value elicitation"
+    },
+    {
+     "entry": "learning-auctions-pricing-P0312 (paper 376967)",
+     "library_says": "complementary value needs joint participation; exits destroy bundles; BAFO price freezing",
+     "web_found": "On the Timing of Auctions: Effects of Complementarities (2022, Crossref); License Complementarity and Package Bidding (SSRN)",
+     "agree": "yes",
+     "change": "binding co-signature plus explicit RELEASE clause"
+    },
+    {
+     "entry": "coop-marl-I0257 / coop-marl-P0051 (paper 453113)",
+     "library_says": "macro-actions need boundary handling; commit vs switch trade-off",
+     "web_found": "Chang et al. 2020 options as bidders; macro-action MARL",
+     "agree": "yes",
+     "change": "short K, settlement at realised length k', RELEASE"
+    },
+    {
+     "entry": "cooperation-norms-I0112 (papers 98545, 103118, 189137) and 457073",
+     "library_says": "contracts and compensation sustain cooperation only if enforceable",
+     "web_found": "Formal Contracts 2208.10469; principal-agent RL 2407.18074; AgentLance 2608.23867 (2026-08)",
+     "agree": "yes",
+     "change": "ledger-enforced packages with a single proposer"
+    },
+    {
+     "entry": "learning-auctions-pricing-I0414 (paper 205969)",
+     "library_says": "paying relative to the runner-up aligns compute with welfare",
+     "web_found": "VCG-style second-score payments in AgentLance (2026-08)",
+     "agree": "yes",
+     "change": "settlement relative to the executable alternative allocation (twin)"
+    },
+    {
+     "entry": "cooperation-norms-P0108 / I0053 (papers 213884, 457027) - closest neighbour",
+     "library_says": "credible voluntary commitments to joint plans; mediator with join/exit counterfactuals",
+     "web_found": "Learning to Negotiate via Voluntary Commitment 2503.03866 (2025); Mediated MARL 2306.08419 (2023)",
+     "agree": "yes - commitment component already exists",
+     "change": "novelty claim narrowed to packages inside a learned turn market plus outsider hold-harmless settlement"
+    },
+    {
+     "entry": "paper 202368 (Economy of Minds)",
+     "library_says": "bucket brigade = ordered marginal contributions; cartels may persist/monopolise (App. C.4-C.5)",
+     "web_found": "MPT 2610.22322 adds learned bids and a winner-only rent (code); cartel audits 2612.16607",
+     "agree": "yes",
+     "change": "made cartel capture a primary test (P3, lambda*)"
+    }
+   ]
+  },
+  "experiment": "Sketch, nothing run yet. Environments: E1 MPT crafting (Iron Pickaxe); E2 MPT deep research (terminal reward - needs longer H or a value proxy, undecided); E3 synthetic text relay with complementarity dial c, hand-off decay d, private-observation split and private bonus lambda sweep, with small 1-4B models. Arms: MPT; MPT + single-agent commitment windows; PB-naive (packages, no settlement); PB-team (pairs ordered by Delta); PB-CU; PB-CU-contestable; MPT + longer CF horizon; MPT + C3-style action credit; central orchestrator reference. Metrics: reward and matched-FLOP curves; hand-off completion; wasted turns; top-level tie rate; package stats (length, members, endorsement rate); Delta distribution and sign consistency across repeated twins; hoarding index (share of held slots in Delta<0 packages); alignment gap vs lambda; dropout robustness. Predictions: P1 gain rises with c and tighter d, about 0 at c=0; P2 short packages at prerequisite boundaries; P3 PB-naive hoards as lambda grows while PB-CU tracks PB-team until lambda* ~ E[|Delta| | Delta<0]/mean k; P4 sign(Delta) agreement >=0.7; P5 longer CF / C3 credit does not close the gap at high c; P6 net compute overhead measured. Undecided: K and H; same-turn vs next-turn endorsement; w_m rule; Branch A for never-formed proposals (forced-package exploration); SFT cold start for package syntax; terminal-reward handling; compute budget (to be sized on E3 first).",
+  "failure_conditions": [
+   "F1: MPT + single-agent commitment windows reaches PB-CU performance (cross-agent packages unnecessary)",
+   "F2: MPT with longer counterfactual horizon or C3-style credit closes the gap at high complementarity (bottleneck is credit, not allocation language)",
+   "F3: sign(Delta) agreement across repeated twins < 0.6 (the settlement prices noise)",
+   "F4: valid packages < 5% of turns after training, or endorsements are rubber-stamped regardless of Delta",
+   "F5: under private bonus lambda > 0, PB-CU shows no hoarding reduction vs PB-naive",
+   "F6: twin compute overhead erases gains at matched training FLOPs",
+   "F7: packages reduce robustness to agent dropout compared with MPT"
+  ],
+  "scientific_potential": "Conditional, paper-level if P1 and P3 hold with clear effect sizes on E1/E3; workshop-level if gains appear only in synthetic E3. Reasons: the exposure problem is canonical and MPT's tasks are prerequisite chains; EoM itself predicts cartel capture; the settlement property follows from brigade conservation; MPT already has the restore-and-branch machinery, so the cost of trying is moderate. Known weaknesses: every component has precedent (package bidding, voluntary commitments, coalition counterfactual credit), so the increment is the integration and the predictions; gains may be explained by better credit (F2) or simple commitment windows (F1); Delta may be noisy for terminal rewards. Key conditions: complementarity must be strong enough in real tasks; LLM agents must learn the package syntax (possibly via SFT); twin cost must stay within the matched-FLOP budget. Research potential is judged independently of the lack of experiments."
+ }
+]

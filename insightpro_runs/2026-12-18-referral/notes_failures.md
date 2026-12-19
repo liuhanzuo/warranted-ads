@@ -1,0 +1,11 @@
+# Tool failures (running notes, merged into SEARCH_LOG.md)
+- 04:36:52Z arXiv (web_search.py) HTTP 429 on 'abs:"multi-agent" AND abs:auction AND abs:"language model" AND abs:"credit assignment"' (sort date)
+- 04:37:03Z OpenAlex HTTP 429 on 'market-based post-training self-orchestration agent swarms bidding' (sort date)
+- ~04:38Z arXiv HTTP 429 again (retry, 'abs:"multi-agent" AND abs:auction AND abs:"language model" AND abs:bid')
+- ~04:38Z Semantic Scholar public API HTTP 429 ('market-based post-training self-orchestration decentralized agent swarms')
+- ~04:39Z arXiv HTTP 429 third time; DataCite worked but returned only irrelevant zenodo/osf noise for 'referral marketing incentive mechanism'
+- Crossref worked ('mechanism design referral incentive networks sybil-proof')
+- ~04:52Z arXiv API 429 again ('abs:"multi-agent" AND abs:"language model" AND abs:auction', sort date); OpenAlex 429 again ('market-based coordination language model agents bidding', sort date). DBLP API blocked by bot-check page (HTTP 202 challenge) -> unusable. Hugging Face papers search API (arXiv index) works; WebSearch tool works.
+- ~05:03Z citing 1807.06822 failed: OpenAlex 429 + Semantic Scholar 429 (fallback: arXiv newest-first key-claim search + WebSearch)
+- ~05:10Z PDF reading unavailable: web_search.py fetch on arxiv.org/pdf/1807.06822 -> 'pdftotext not installed'; did not install system packages (shared machine, write-scope constraint); read abstract pages/HTML instead.
+- 05:03Z OpenAlex: HTTP 429 with retry-after: 51986 s and x-ratelimit-remaining: 0 (daily quota of this shared IP exhausted) -> OpenAlex unavailable for the whole run; substituted Crossref, WebSearch tool, arXiv web search (newest first), HF papers index.

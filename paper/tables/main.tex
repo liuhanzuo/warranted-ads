@@ -1,0 +1,20 @@
+\begin{tabular}{lcccccccccc}
+\toprule
+& \multicolumn{5}{c}{Relay} & \multicolumn{5}{c}{Chain (retries)} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Method & $N{=}3$ & $N{=}6$ & $N{=}12$ & $N{=}24$ & $N{=}48$ & $N{=}3$ & $N{=}6$ & $N{=}12$ & $N{=}24$ & $N{=}48$ \\
+\midrule
+Cheap ads, team signal & \textbf{99{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$1}} & 20{\scriptsize$\pm$13} & -0{\scriptsize$\pm$0} & 0{\scriptsize$\pm$0} & \textbf{98{\scriptsize$\pm$1}} & \textbf{98{\scriptsize$\pm$1}} & 56{\scriptsize$\pm$17} & -3{\scriptsize$\pm$1} & -2{\scriptsize$\pm$1} \\
+Cheap ads, team + central baseline & \textbf{99{\scriptsize$\pm$0}} & \textbf{100{\scriptsize$\pm$0}} & 19{\scriptsize$\pm$12} & -1{\scriptsize$\pm$0} & -1{\scriptsize$\pm$1} & \textbf{98{\scriptsize$\pm$1}} & \textbf{97{\scriptsize$\pm$1}} & 88{\scriptsize$\pm$10} & -3{\scriptsize$\pm$1} & -5{\scriptsize$\pm$1} \\
+Cheap ads, difference rewards & \textbf{99{\scriptsize$\pm$0}} & \textbf{99{\scriptsize$\pm$0}} & 8{\scriptsize$\pm$9} & -0{\scriptsize$\pm$0} & -- & \textbf{98{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$1}} & 24{\scriptsize$\pm$15} & -3{\scriptsize$\pm$1} & -- \\
+Cheap ads, local credit & 40{\scriptsize$\pm$14} & 43{\scriptsize$\pm$13} & 19{\scriptsize$\pm$6} & 2{\scriptsize$\pm$3} & -3{\scriptsize$\pm$1} & 51{\scriptsize$\pm$8} & 22{\scriptsize$\pm$8} & 0{\scriptsize$\pm$2} & -1{\scriptsize$\pm$1} & -1{\scriptsize$\pm$1} \\
+Warranted ads, actor-only & \textbf{100{\scriptsize$\pm$0}} & \textbf{99{\scriptsize$\pm$1}} & \textbf{98{\scriptsize$\pm$1}} & 79{\scriptsize$\pm$3} & 37{\scriptsize$\pm$6} & \textbf{98{\scriptsize$\pm$1}} & \textbf{98{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$1}} & 94{\scriptsize$\pm$2} & 87{\scriptsize$\pm$1} \\
+Warranted ads, route-scoped audit ($q{=}1$) & \textbf{100{\scriptsize$\pm$0}} & \textbf{100{\scriptsize$\pm$1}} & \textbf{100{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$0}} & 95{\scriptsize$\pm$1} & \textbf{99{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$1}} & \textbf{100{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$1}} & \textbf{98{\scriptsize$\pm$1}} \\
+Warranted ads, route-scoped audit ($q{=}0.2$) & \textbf{100{\scriptsize$\pm$0}} & \textbf{100{\scriptsize$\pm$0}} & \textbf{100{\scriptsize$\pm$1}} & \textbf{98{\scriptsize$\pm$0}} & 90{\scriptsize$\pm$1} & \textbf{99{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$0}} & \textbf{100{\scriptsize$\pm$1}} & \textbf{101{\scriptsize$\pm$1}} & \textbf{97{\scriptsize$\pm$1}} \\
+Warranted ads, full audit ($q{=}0.2$) & \textbf{101{\scriptsize$\pm$0}} & \textbf{101{\scriptsize$\pm$0}} & \textbf{99{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$0}} & 81{\scriptsize$\pm$1} & 96{\scriptsize$\pm$1} & \textbf{99{\scriptsize$\pm$1}} & \textbf{100{\scriptsize$\pm$1}} & \textbf{100{\scriptsize$\pm$1}} & 96{\scriptsize$\pm$1} \\
+Team signal + audited warranty ($q{=}0.2$) & -- & \textbf{100{\scriptsize$\pm$1}} & \textbf{100{\scriptsize$\pm$0}} & \textbf{99{\scriptsize$\pm$0}} & 94{\scriptsize$\pm$0} & -- & \textbf{100{\scriptsize$\pm$1}} & \textbf{99{\scriptsize$\pm$1}} & \textbf{100{\scriptsize$\pm$1}} & \textbf{98{\scriptsize$\pm$1}} \\
+\midrule
+No ads (MPT) (return $G$) & 2.10{\scriptsize$\pm$0.00} & 2.10{\scriptsize$\pm$0.00} & 2.10{\scriptsize$\pm$0.00} & 2.10{\scriptsize$\pm$0.00} & 2.09{\scriptsize$\pm$0.00} & 2.36{\scriptsize$\pm$0.00} & 2.36{\scriptsize$\pm$0.00} & 2.37{\scriptsize$\pm$0.00} & 2.35{\scriptsize$\pm$0.00} & 2.36{\scriptsize$\pm$0.00} \\
+Oracle route (return $G$) & 2.60{\scriptsize$\pm$0.00} & 2.60{\scriptsize$\pm$0.00} & 2.60{\scriptsize$\pm$0.00} & 2.60{\scriptsize$\pm$0.00} & 2.60{\scriptsize$\pm$0.00} & 2.72{\scriptsize$\pm$0.00} & 2.72{\scriptsize$\pm$0.00} & 2.71{\scriptsize$\pm$0.00} & 2.71{\scriptsize$\pm$0.00} & 2.71{\scriptsize$\pm$0.00} \\
+\bottomrule
+\end{tabular}

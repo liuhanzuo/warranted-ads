@@ -1,0 +1,14 @@
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Actor-only} & \multicolumn{2}{c}{Route-scoped audit ($q{=}0.2$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Setting & centered & plain Brier & centered & plain Brier \\
+\midrule
+Relay, $N{=}24$ & 79{\scriptsize$\pm$3} & 97{\scriptsize$\pm$0} & 98{\scriptsize$\pm$0} & 99{\scriptsize$\pm$0} \\
+Relay, $N{=}48$ & 37{\scriptsize$\pm$6} & 95{\scriptsize$\pm$1} & 90{\scriptsize$\pm$1} & 91{\scriptsize$\pm$1} \\
+Chain, $N{=}24$ & 94{\scriptsize$\pm$2} & 101{\scriptsize$\pm$1} & 101{\scriptsize$\pm$1} & 99{\scriptsize$\pm$0} \\
+Chain, $N{=}48$ & 87{\scriptsize$\pm$1} & 95{\scriptsize$\pm$2} & 97{\scriptsize$\pm$1} & 97{\scriptsize$\pm$1} \\
+Relay, $N{=}12$, bonus $z{=}0.25$ & 33{\scriptsize$\pm$4} & 70{\scriptsize$\pm$11} & -- & -- \\
+Relay, $N{=}12$, bonus $z{=}1$ & 3{\scriptsize$\pm$1} & 5{\scriptsize$\pm$2} & -- & -- \\
+\bottomrule
+\end{tabular}

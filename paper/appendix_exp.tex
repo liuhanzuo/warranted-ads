@@ -1,0 +1,151 @@
+\section{Additional tables and figures}\label{app:tables}
+
+\paragraph{Route graph and parameter sharing.} With ten skills and eight random routes (two skills lie on no
+route; Table~\ref{tab:routes10}), the pattern is unchanged: the team signal reaches the oracle at $N=6$, becomes
+unreliable at $N=12$ (75\%, s.e.\ near 20 points) and captures nothing at $N=24$; actor-only warranties degrade at
+$N=24$ (93\%); audited warranties, on local or team signals, capture 99--100\% throughout. A shared ad head pools
+the gradients of all agents, which raises the signal-to-noise ratio of the team signal although each agent's
+pivot probability still decays. Sharing partly rescues team-signal training (72\% at $N=24$, against 0\%;
+Table~\ref{tab:shared}), but unreliably (s.e.\ about 20 points), and its code is not literal: shared team-trained
+heads claim 0.44--0.65 on non-held skills. Shared audited ads reach 100\% with calibrated claims at every $N$.
+
+\paragraph{Why not test competence directly?} A platform that can run counterfactual attempts could also test
+every agent on every skill before each decision. That costs $NK$ attempts per episode (72 at $N=12$, 288 at
+$N=48$), against 3.66 for route-scoped audits at $q=0.02$ (Table~\ref{tab:ablation}), and one test separates a
+holder from a non-holder only noisily, because a non-holder still succeeds with probability $1/4$. Audits are
+cheap because they are used to train the ads, not to make each decision: once ads are honest, the decision
+uses them for free, and audits only keep them honest.
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/curves_relayN12.pdf}
+\caption{Relay, $N=12$: team return over training against episodes (left) and environment attempts,
+including audit and counterfactual rollouts (right). Dashed line: oracle route. Dotted line: no ads. Shaded
+bands: $\pm1$ s.e. over 10 seeds.}
+\label{fig:curves}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/drift_relayN12.pdf}
+\caption{Honest initialisation, relay, $N=12$: mean claim on non-held skills (left) and team return (right).
+Cheap ads trained on local credit inflate within $2\times10^5$ episodes, and the return falls to the no-ads level.
+Every other method stays calibrated. Dashed: oracle; dotted: no ads.}
+\label{fig:drift}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/pet.pdf}
+\caption{Pet-route bonus $z$ at $N=12$ from both initialisations. The team signal ignores the bonus by
+construction, but from a uniform start it fails at $N=12$ (Theorem~\ref{thm:vanish}). From an honest start it
+holds. Cheap ads trained on local credit fail throughout. 5 seeds, best of 2 learning rates. Dashed: oracle;
+dotted: no ads.}
+\label{fig:pet}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Starting from honest policies: coordination value captured (\%) / mean final claim on non-held skills
+(truthful: 0.25). 10 seeds, best of 2 learning rates ($\{0.02,0.05\}$), 3{,}000 iterations at every $N$.
+Difference rewards were not run at $N=24$.}
+\label{tab:drift}
+\resizebox{\linewidth}{!}{\input{tables/drift.tex}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Fully local market: bids are also trained on local credit ($\lambda_{\text{bid}}=0$). Return $G$ and
+allocation accuracy. Without a bond, share bids pool (Proposition~\ref{prop:pool}). Any bond
+$\kappa_b\ge1$ restores sorting (Proposition~\ref{prop:bond}). Last row: MPT-style team-trained bids with
+team-trained cheap ads. Oracle return: 2.60. 5 seeds, best of 3 learning rates.}
+\label{tab:localmkt}
+\resizebox{\linewidth}{!}{\input{tables/localmkt.tex}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Ablations at $N=12$ (relay unless stated), 10 runs each (5 seeds $\times$ 2 learning rates, best
+learning rate shown). Oracle return: relay 2.60, chain 2.71.}
+\label{tab:ablation}
+\input{tables/ablation.tex}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{All agents share one set of parameters, as when agents are adapters of a common base model or copies
+of one policy (relay, uniform initialisation, 5 seeds, best of 3 learning rates). Coordination value captured
+(\%).}
+\label{tab:shared}
+\input{tables/shared.tex}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Generality: $K=10$ skills and 8 random routes of three skills (two skills lie on no route, and overlaps
+are irregular), relay, 5 seeds, best of 3 learning rates. Coordination value captured (\%).}
+\label{tab:routes10}
+\input{tables/routes10.tex}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{$N=48$ with a three times longer budget (18{,}000 iterations, 5 seeds, best of 2 learning rates).
+Coordination value captured (\%), normalised by no-ads and oracle-route runs with the same budget; seeds
+100--104, learning rates $\{0.02,0.05\}$.}
+\label{tab:long48}
+\input{tables/long48.tex}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{LLM ad heads, $N=3$: route optimality at step 0 $\to$ mean of the last 50 of 300 steps, mean claims on
+held and non-held skills (truthful: 1 and 0.25), and KL to the base model summed over the six slots. ``Slot
+info'' restates the agent's holding next to each slot; ``header only'' states holdings once in the prompt.
+``Sequence-level'' reinforces every slot with the agent's total settlement instead of the settlement of its own
+claim. Bonus
+$z=1$: private payment when the agent's pet route is chosen.}
+\label{tab:llm}
+\resizebox{\linewidth}{!}{\input{tables/llm.tex}}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/llm_app.pdf}
+\caption{LLM ad heads, further variants (4 seeds each): holdings stated only in the prompt header (dotted), and
+stake $\kappa=4$ with holdings at each slot.}
+\label{fig:llm_app}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Low, uninformative start: every agent initially claims 0.25 on every skill (claim logits $+3$), with
+uniform bids and actions. Coordination value captured (\%) / mean final claim on non-held skills. 5 seeds, best
+of 3 learning rates, 6{,}000 iterations; normalised by the no-ads and oracle runs of Table~\ref{tab:main}.}
+\label{tab:lowinit}
+\resizebox{\linewidth}{!}{\input{tables/lowinit.tex}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Centered versus plain Brier warranty scores (coordination value captured, \%). The centered score pays
+a truthful actor $\kappa(c_0-p)^2$, which rewards acting on skills one lacks; actor-only settlement cannot stop
+agents from steering towards such routes. With plain Brier this motive disappears, but explicit private bonuses
+still break actor-only settlement. 10 seeds, best of 3 learning rates (pet rows: 5 seeds, best of 2).}
+\label{tab:brier}
+\input{tables/brier.tex}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Per-claim credit for warranted ad heads: each claim is reinforced with the agent's signal in which its
+total warranty payment is replaced by the settlement of that claim alone, instead of the agent's total signal
+for every claim (the default, first row of each pair, from Table~\ref{tab:main}). Coordination value captured
+(\%) / mean final claim on non-held skills; 10 seeds (100--109), best of 3 learning rates, 6{,}000 iterations.
+Per-claim credit does not help in the tabular study, except 4 points for full audits at relay $N=48$; with
+route-scoped settlement in relay at $N=48$ it destabilises the route choice (route optimality falls from 0.90 at
+2{,}000 iterations to 0.76 at the end).}
+\label{tab:perclaim}
+\resizebox{\linewidth}{!}{\input{tables/perclaim.tex}}
+\end{table}

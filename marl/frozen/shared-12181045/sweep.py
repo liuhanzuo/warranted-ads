@@ -1,0 +1,163 @@
+"""Sweeps for Route Relay, run as sharded CPU jobs.
+
+python sweep.py --sweep scaling --shard 0 --nshards 4 --procs 32
+Each run writes results/<sweep>/<run_id>.json (cfg + learning curve). Existing files are skipped (resumable).
+"""
+import argparse
+import itertools
+import json
+import os
+import sys
+import time
+from multiprocessing import Pool
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+MECHS = {
+    "noad": dict(mech="noad"),
+    "oracle_route": dict(mech="oracle_route"),
+    "cheap_team": dict(mech="cheap", lam_msg=1.0),
+    "cheap_mix": dict(mech="cheap", lam_msg=0.5),
+    "cheap_local": dict(mech="cheap", lam_msg=0.0),
+    "warrant_actor": dict(mech="warrant_actor", lam_msg=0.0),
+    "warrant_audit": dict(mech="warrant_audit", lam_msg=0.0, q=1.0),
+    "audit_q0.2": dict(mech="warrant_audit", lam_msg=0.0, q=0.2),
+    "dr": dict(mech="cheap", msg_signal="dr"),
+    "team_cb": dict(mech="cheap", msg_signal="team_cb"),
+}
+BASE = dict(lam_bid=1.0, lam_act=0.0, B=512, eval_every=50)
+
+
+def runs_for(sweep):
+    out = []
+    if sweep == "scaling":
+        # lr-tuning + scaling: every mechanism, N, lr, seed
+        for N, mech, lr, seed in itertools.product((3, 6, 12, 24), MECHS, (0.02, 0.05, 0.1, 0.2), range(3)):
+            iters = 3000
+            if mech == "dr" and N == 24:
+                iters = 1500
+            c = dict(BASE, N=N, lr=lr, seed=seed, iters=iters, **MECHS[mech])
+            out.append((f"N{N}_{mech}_lr{lr}_s{seed}", c))
+    elif sweep == "main":
+        # final comparison on fresh seeds (100..109); every method gets the best of 3 learning rates
+        mechs = ["noad", "oracle_route", "cheap_team", "team_cb", "cheap_local", "dr", "warrant_actor",
+                 "warrant_audit", "audit_q0.2"]
+        for env, N, mech, lr, seed in itertools.product(("relay", "chain"), (3, 6, 12, 24), mechs,
+                                                        (0.02, 0.05, 0.1), range(100, 110)):
+            iters = 3000 if N <= 6 else 6000
+            c = dict(BASE, env=env, N=N, lr=lr, seed=seed, iters=iters, **MECHS[mech])
+            out.append((f"{env}N{N}_{mech}_lr{lr}_s{seed}", c))
+    elif sweep == "ablation":
+        # mechanism ablations at N=12 (relay unless stated), 5 seeds, lr 0.02 / 0.05
+        for lr, seed in itertools.product((0.02, 0.05), range(200, 205)):
+            b = dict(BASE, N=12, lr=lr, seed=seed, iters=6000, mech="warrant_audit", lam_msg=0.0)
+            for kappa in (0.1, 0.25, 0.5, 1.0, 2.0, 4.0):
+                out.append((f"kappa{kappa}_warrant_audit_lr{lr}_s{seed}", dict(b, kappa=kappa, q=0.2)))
+            for q in (0.02, 0.05, 0.1, 0.2, 0.5, 1.0):
+                out.append((f"q{q}_warrant_audit_lr{lr}_s{seed}", dict(b, q=q)))
+            out.append((f"brier_warrant_audit_lr{lr}_s{seed}", dict(b, q=0.2, score="brier")))
+            out.append((f"centered_warrant_audit_lr{lr}_s{seed}", dict(b, q=0.2)))
+            out.append((f"chainPayAct_warrant_audit_lr{lr}_s{seed}", dict(b, env="chain", q=0.2, pay_in_action=True)))
+            out.append((f"chainNoPayAct_warrant_audit_lr{lr}_s{seed}", dict(b, env="chain", q=0.2)))
+        # explicit pet-route bias dose-response at N=6
+        for z, mech, lr, seed in itertools.product((0.0, 0.25, 0.5, 1.0, 2.0), ("cheap_local", "warrant_actor", "audit_q0.2", "cheap_team"),
+                                                   (0.05, 0.1), range(200, 205)):
+            out.append((f"petz{z}_{mech}_lr{lr}_s{seed}", dict(BASE, N=6, lr=lr, seed=seed, iters=3000, pet_z=z, **MECHS[mech])))
+    elif sweep == "localmkt":
+        # fully local market: bids also trained on local credit (lam_bid=0); warranties on bids (bond) and ads
+        for N, lr, seed in itertools.product((3, 6, 12), (0.02, 0.05, 0.1), range(300, 305)):
+            iters = 3000 if N <= 6 else 6000
+            b = dict(BASE, N=N, lr=lr, seed=seed, iters=iters, lam_bid=0.0)
+            for bond in (0.0, 0.5, 1.0, 2.0, 4.0):
+                for adname in ("cheap_local", "audit_q0.2"):
+                    ad = dict(MECHS[adname])
+                    out.append((f"N{N}bond{bond}_{adname}_lr{lr}_s{seed}", dict(b, bid_bond=bond, **ad)))
+            out.append((f"N{N}bond2res0.4_audit_q0.2_lr{lr}_s{seed}", dict(b, bid_bond=2.0, reserve=0.4, **MECHS["audit_q0.2"])))
+            # reference: MPT-style team-trained bids + team-trained ads
+            out.append((f"N{N}teambids_cheap_team_lr{lr}_s{seed}", dict(b, lam_bid=1.0, **MECHS["cheap_team"])))
+    elif sweep == "drift":
+        # start from a pretrained-like honest population; does training keep the ads honest?
+        mechs = ["cheap_team", "team_cb", "cheap_local", "dr", "warrant_actor", "audit_q0.2"]
+        for env, N, z, mech, lr, seed in itertools.product(("relay", "chain"), (6, 12, 24), (0.0, 0.5), mechs,
+                                                           (0.02, 0.05), range(400, 410)):
+            if mech == "dr" and (N == 24 or z > 0):
+                continue
+            c = dict(BASE, env=env, N=N, lr=lr, seed=seed, iters=3000, init="honest", pet_z=z, **MECHS[mech])
+            out.append((f"{env}N{N}z{z}_{mech}_lr{lr}_s{seed}", c))
+    elif sweep == "pet":
+        # decision-specific private benefit (observable pet route): actor-only vs audited warranties
+        mechs = {"cheap_team": MECHS["cheap_team"], "cheap_local": MECHS["cheap_local"],
+                 "warrant_actor": MECHS["warrant_actor"], "audit_q0.2": MECHS["audit_q0.2"],
+                 "warrant_audit": MECHS["warrant_audit"]}
+        for N, init, z, mech, lr, seed in itertools.product((6, 12), ("uniform", "honest"), (0.0, 0.25, 0.5, 1.0, 2.0),
+                                                             mechs, (0.05, 0.1), range(500, 505)):
+            iters = 3000 if N <= 6 else 6000
+            c = dict(BASE, N=N, lr=lr, seed=seed, iters=iters, init=init, pet_z=z, **mechs[mech])
+            out.append((f"N{N}{init}z{z}_{mech}_lr{lr}_s{seed}", c))
+    elif sweep == "main48":
+        # extends "main" to N=48 (difference rewards omitted: 49x rollout cost); same seeds and lr grid
+        mechs = ["noad", "oracle_route", "cheap_team", "team_cb", "cheap_local", "warrant_actor", "warrant_audit", "audit_q0.2"]
+        for env, mech, lr, seed in itertools.product(("relay", "chain"), mechs, (0.02, 0.05, 0.1), range(100, 110)):
+            c = dict(BASE, env=env, N=48, lr=lr, seed=seed, iters=6000, **MECHS[mech])
+            out.append((f"{env}N48_{mech}_lr{lr}_s{seed}", c))
+    elif sweep == "shared":
+        # parameter sharing across agents (one policy, as with a common base model): does it rescue team signals?
+        mechs = ["noad", "oracle_route", "cheap_team", "team_cb", "cheap_local", "warrant_actor", "audit_q0.2"]
+        for N, mech, lr, seed in itertools.product((6, 12, 24), mechs, (0.02, 0.05, 0.1), range(700, 705)):
+            c = dict(BASE, env="relay", N=N, lr=lr, seed=seed, iters=3000 if N <= 6 else 6000, share_params=True, **MECHS[mech])
+            out.append((f"sharedN{N}_{mech}_lr{lr}_s{seed}", c))
+    elif sweep == "petkappa":
+        # Theorem 2: the stake needed for truthfulness scales with the private benefit z
+        for z, kappa, lr, seed in itertools.product((1.0, 2.0, 4.0), (0.5, 1.0, 2.0, 4.0, 8.0), (0.05, 0.1), range(600, 605)):
+            c = dict(BASE, N=12, lr=lr, seed=seed, iters=6000, init="uniform", pet_z=z, **MECHS["audit_q0.2"])
+            c["kappa"] = kappa
+            out.append((f"N12z{z}k{kappa}_audit_q0.2_lr{lr}_s{seed}", c))
+    elif sweep == "smoke":
+        for mech in ("cheap_local", "warrant_audit"):
+            out.append((f"smoke_{mech}", dict(BASE, N=3, iters=100, **MECHS[mech])))
+    else:
+        raise ValueError(sweep)
+    return out
+
+
+def run_one(args):
+    run_id, c, outdir = args
+    path = os.path.join(outdir, run_id + ".json")
+    if os.path.exists(path):
+        return run_id, "skip"
+    from route_relay import Config, train
+    t = time.time()
+    try:
+        train(Config(**c), log_path=path + ".tmp", verbose=False)
+        os.replace(path + ".tmp", path)
+        return run_id, f"ok {time.time() - t:.0f}s"
+    except Exception as e:  # keep the sweep going, record the failure
+        return run_id, f"FAIL {e!r}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sweep", required=True)
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--nshards", type=int, default=1)
+    ap.add_argument("--procs", type=int, default=os.cpu_count())
+    ap.add_argument("--outdir", default=None)
+    a = ap.parse_args()
+    outdir = a.outdir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", a.sweep)
+    os.makedirs(outdir, exist_ok=True)
+    runs = runs_for(a.sweep)
+    # heavy runs first so the pool tail is short; shard round-robin
+    runs.sort(key=lambda r: -(r[1]["N"] * (r[1]["N"] + 1 if r[1].get("msg_signal") == "dr" else 1) * r[1]["iters"]))
+    mine = [(rid, c, outdir) for j, (rid, c) in enumerate(runs) if j % a.nshards == a.shard]
+    print(f"sweep={a.sweep} shard={a.shard}/{a.nshards} runs={len(mine)} procs={a.procs}", flush=True)
+    with Pool(a.procs) as pool:
+        for rid, status in pool.imap_unordered(run_one, mine):
+            print(rid, status, flush=True)
+    print("done", flush=True)
+
+
+if __name__ == "__main__":
+    main()

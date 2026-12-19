@@ -1,0 +1,206 @@
+\section{Experiments}
+\label{sec:exp}
+
+\subsection{Setup}\label{sec:setup}
+
+\paragraph{Route Relay.} There are $K=6$ skills and four candidate routes of three skills each; every skill
+lies on two routes. Agent $i$ holds the key to skill $k$ independently with probability $h=1-0.4^{1/N}$, so each
+skill is covered by some agent with probability $0.6$ at every team size $N$. A key reveals the correct action
+(one of $A=4$) for that skill; without it, an attempt succeeds with probability $1/4$. Agents post claims in
+$\Cl=\{0,.25,.5,.75,1\}$ for every skill, and the platform picks the route by \eqref{eq:agg}. Each subtask is then
+allocated by a first-price sealed share auction with bids in $\{0,.2,.4,.6,.8\}$, a success pays $1$, and credit
+flows by the bucket brigade with $\rho=0.05$. In \emph{relay}, each subtask gets one attempt; in \emph{chain}, the
+team retries the current subtask until it succeeds, for $T=6$ turns. Truthful claims are $1$ for held skills and
+$0.25$ otherwise, and with truthful ads the router picks the route with the most covered skills. A reference
+mechanism, the \emph{oracle route}, picks it from the true holdings.
+
+\paragraph{Agents and training.} Each agent has three tabular softmax heads. The ad head sees whether the agent
+holds $k$ and how many of its own keys lie on the best route through $k$, which makes self-serving steering
+expressible. The bid head sees the agent's holding, its own claim, the best competing claim and the subtask
+index; the action head sees the key value or ``no key''. We train with REINFORCE, per-(agent, state) batch-mean
+baselines and Adam, $B=512$ episodes per iteration, for 3{,}000 ($N\le6$) or 6{,}000 ($N\ge12$) iterations.
+As in MPT, actions are trained on per-turn local credit and bids on the team return unless stated otherwise.
+
+\paragraph{Methods.} All methods share the market and differ only in the ad channel. \emph{No ads (MPT)} picks a
+uniformly random route. \emph{Cheap ads} train the ad head on the team return $G$ ($\lambda=1$), on $G$ minus a
+central baseline (mean $G$ over batch episodes with the same best achievable coverage), on difference rewards
+$G-G_{-i}$ from $N$ extra rollouts with common random numbers, or on local credit ($\lambda=0$). \emph{Warranted
+ads} train the ad head on local credit plus warranty payments ($\lambda=0$, purely self-interested) with
+$\kappa=1$ and $c_0$ a running mean of actor success. We test actor-only settlement, route-scoped audits with
+$q\in\{1,0.2\}$, and full audits with $q=0.2$. For a cooperative designer, a further variant trains the ad head on
+$G$ plus the agent's own audited warranty payments. Warranty payments never enter the action signal
+(Proposition~\ref{prop:sandbag}; ablated in \S\ref{sec:ablation}).
+
+\paragraph{Protocol and metrics.} For each method and setting we pick the best of three learning rates
+($\{0.02,0.05,0.1\}$) by mean final return over 10 seeds; secondary studies use smaller grids, stated in their
+captions. Selecting instead on separate pilot seeds changes no relay $N\le24$ warranted-ad entry of
+Table~\ref{tab:main} (the cells the pilot covers) by more than one point and lowers some baselines by up to 12, so the protocol favours the baselines. ``Final'' is the mean of the last 10 evaluations (every 50 iterations, each over that
+iteration's 512 on-policy episodes); $\pm$ is one standard error over seeds. The main metric is the share of
+coordination value captured, $(G-G_{\text{no ads}})/(G_{\text{oracle}}-G_{\text{no ads}})$: 0 means the ads are
+useless and 1 means they are as good as knowing the holdings. We also report claim calibration and allocation
+accuracy (how often a key holder wins a subtask that someone holds), and learning curves against environment
+attempts, which count audit and difference-reward rollouts.
+
+\subsection{Learning to communicate from scratch}
+\label{sec:scaling}
+
+\begin{table}[t]
+\centering
+\caption{Share of coordination value captured (\%) after training from a uniform initialisation, by team size
+$N$, 10 seeds, best of 3 learning rates. Bold marks at least 97\% of the oracle's value. Difference rewards
+were not run at $N=48$ because of their $N$-fold rollout cost, and the team + warranty variant was not run at
+$N=3$. Values slightly above 100 reflect noise in the oracle's own 10-seed mean. Bottom rows give the raw returns of the
+two reference mechanisms.}
+\label{tab:main}
+\resizebox{\linewidth}{!}{\input{tables/main.tex}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/scaling.pdf}
+\caption{Coordination value captured versus team size. Audited warranted ads stay at the oracle level up to
+$N=24$ and capture 81--98\% at $N=48$; hollow markers show $N=48$ with a three times longer budget
+(Table~\ref{tab:long48}). Every
+team-reward method collapses to the no-ads level as $N$ grows, as Theorem~\ref{thm:vanish} predicts.
+Actor-only warranties degrade at $N=24$ in relay, where steering is most profitable.}
+\label{fig:scaling}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:scaling} show the central result. With three or six agents, every
+method whose ad head is aligned with the team learns to communicate and reaches the oracle. So do warranted ads
+(96--101\%), although they are trained on purely local signals. Cheap ads trained on local credit capture only
+22--51\%: claims inflate, and the router is misled.
+
+As $N$ grows, the picture splits. At $N=12$, team-reward methods capture 8--20\% of the value in relay and
+24--88\% in chain, with large variance across seeds; at $N=24$ and $48$ they capture none. The audited variants
+capture 96--101\% up to $N=24$. The collapse matches Theorem~\ref{thm:vanish}: the measured probability that one
+agent's claims can change the route is 0.34, 0.17, 0.050, 0.0035 and $10^{-5}$ for $N=3,\dots,48$
+(Figure~\ref{fig:pivot}), tracking the $(4/5)^{N-1}$ rate. Difference rewards remove the variance of the team
+signal but not this decay. Adding the agent's own warranty payments to the team signal also fixes the collapse
+(99--100\% at $N=24$), so the warranty is useful to a fully cooperative designer as a credit-assignment device,
+not only as an incentive device. At $N=48$, where each agent holds a given key with probability $\approx0.02$
+and holder states are rare, audited variants capture 81--95\% in relay and 96--98\% in chain within the
+6{,}000-iteration budget. With a three times longer budget (Table~\ref{tab:long48}) they reach 96--97\% in relay
+and 97--99\% in chain, while the team signal stays at the no-ads level.
+
+Actor-only warranties fall to 79\% at relay $N=24$ and 37\% at $N=48$ (44\% with the longer budget). The motive
+comes from the settlement rule itself (Proposition~\ref{thm:actor}): at a truthful profile ($c_0\approx0.87$), an honest agent
+that acts without a key is paid about $0.38\kappa$ in expectation, so it gains from routes on which it acts on skills
+it lacks, and it can inflate claims it is rarely scored on: a non-holder acts on a skill mainly when no one holds
+the key, and then as one of $N$ exchangeable agents, with probability of order $1/N$, so the deterrent in
+Proposition~\ref{thm:actor} shrinks with $N$ (less so in chain, where retries add attempts). With a plain Brier score, which pays no such subsidy,
+actor-only warranties keep 95--101\% at $N=24$ and 48 (Table~\ref{tab:brier}); full settlement pays the subsidy
+whatever the route (Theorem~\ref{thm:audit}). The steering motive from credit alone is small: at a truthful
+profile no deviation we tried pays above $\kappa=0.035$ (Appendix~\ref{app:proofs}).
+
+Theorem~\ref{thm:vanish} assumes noisy claims, so we also start every agent from low, uninformative claims (all
+0.25; Table~\ref{tab:lowinit}). Team-reward methods still capture nothing at $N\ge24$ and 0--39\% at $N=12$:
+without a per-claim signal, claims on non-held skills drift from 0.25 to 0.35--0.54, back towards the noisy
+regime of Theorem~\ref{thm:vanish}.
+Audited warranted ads capture 98--100\% up to $N=24$ from this start.
+
+Audits cost environment attempts: at $N=12$ and $q=0.2$, 9.6 attempts per episode with route-scoped and 16.8
+with full audits, instead of 3. Route-scoped audits reach 95\% of the oracle's value after about $7\times10^6$
+attempts and full audits after $1.6\times10^7$ (Figure~\ref{fig:curves}); difference rewards (39 attempts per
+episode) never reach half. With $q=0.02$, route-scoped audits perform as well at 3.66 attempts per episode
+(Table~\ref{tab:ablation}), and $q\propto1/N$ keeps the overhead constant in $N$.
+
+\subsection{Self-interested training erodes honest ads; warranties preserve them}
+\label{sec:drift}
+
+LLM agents do not start from a babbling policy, so we also start from an honest population (competent
+actions; non-held claims 0.30 against the truthful 0.25; Figure~\ref{fig:incentives}a, Table~\ref{tab:drift}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/incentives.pdf}
+\caption{Incentives, relay, $N=12$. (a)~From an honest start, cheap ads trained on local credit inflate within
+$2\times10^5$ episodes, and every other method stays calibrated (returns in Figure~\ref{fig:drift}). (b)~Each agent
+receives a private bonus $z$ if its pet route is chosen (uniform start). Actor-only warranties collapse as soon as
+$z>0$ (Proposition~\ref{thm:actor}); full audits hold with the default stake $\kappa=1$ up to $z=1$; route-scoped audits
+degrade at $z=2$. (c)~Route-scoped audits, $z\in\{1,2,4\}$, $\kappa\in\{0.5,\dots,8\}$; (d)~full audits,
+$z\in\{0.5,\dots,8\}$, $\kappa/z\in\{\tfrac18,\dots,2\}$; both against $\kappa/z$. Within each scope the curves collapse, so the required stake grows linearly
+with the private benefit (Theorem~\ref{thm:audit}), and full audits need about half the stake. (a) 10 seeds,
+(b--d) 5 seeds; best of 2 learning rates. Dashed: oracle route; dotted: no ads.}
+\label{fig:incentives}
+\end{figure}
+
+From an honest start, the team signal only has to keep communication, not discover it, and it does at every
+$N$ (98--100\%). Self-interested training of cheap ads destroys it instead: claims on non-held skills rise to
+0.45--0.54, and the captured value falls to the no-ads level ($-1$ to $1\%$ at $N\ge12$). Warranted ads trained on
+the same local signal plus the warranty stay calibrated at $0.25$ and keep 99--101\% of the value with either
+audit scope. This is the regime of agent marketplaces, where independently owned agents fine-tune on their own
+earnings; there, the ad channel survives only if claims carry liability.
+
+\subsection{Decision-specific benefits and the required stake}
+\label{sec:pet}
+
+Proposition~\ref{thm:actor} predicts that actor-only settlement fails when an agent profits from a decision
+under which it rarely acts on the skill it misreports. We give each agent a private bonus $z$ when its pet route is chosen
+(Figure~\ref{fig:incentives}b; honest start in Figure~\ref{fig:pet}). At $N=12$, actor-only warranties lose two
+thirds of the value at $z=0.25$ and keep 3--6\% at $z=1$ from either start. With the default stake,
+full audits are unaffected up to $z=1$ and keep 94\% of the value at $z=2$; route-scoped audits fall to 61\%.
+
+Theorem~\ref{thm:audit} asks for a stake proportional to the largest decision-dependent benefit. We vary both
+(Figure~\ref{fig:incentives}c,d). With full audits, the curves for $z$ from $0.5$ to $8$, a 16-fold range,
+coincide when plotted against $\kappa/z$: the stake needed for 90\% of the value is $\kappa=0.18$, $0.44$, $0.86$,
+$1.78$ and $3.53$ for $z=0.5,1,2,4,8$, i.e.\ $\kappa\approx0.44z$ for $z\ge1$. Route-scoped audits need about twice
+the stake ($\kappa/z=1$ for the same return), consistent with the decision-dependent subsidy they add. The
+worst-case condition ($\kappa\ge16z$) is far from tight; at a truthful profile the most profitable misreport we
+found stops paying at $\kappa/z=0.67$ (Appendix~\ref{app:proofs}), the same order as what training needs.
+
+\subsection{Robustness and ablations}
+\label{sec:ablation}
+
+\paragraph{A fully local market.}\label{sec:localmkt} When bids are also trained on local credit, share bids sort
+only partly without a bond (allocation accuracy 0.40--0.63, against 0.12--0.44 under random allocation;
+Proposition~\ref{prop:pool} predicts pooling on turns with a large pass-back), a bid bond $\kappa_b\ge1$ raises it
+to at least 0.98, and with audited ads the fully local market reaches the oracle return at $N\le12$
+(Table~\ref{tab:localmkt}).
+
+\paragraph{Stake, audit rate, score, payment.} Without private benefits, results are insensitive to
+$\kappa\in[0.1,4]$, to $q$ down to $0.02$ and to centered versus plain Brier scores (2.590--2.598 at relay $N=12$;
+Table~\ref{tab:ablation}). Feeding warranty payments into the action signal drops the chain return from 2.715 to
+2.333, as Proposition~\ref{prop:sandbag} predicts.
+
+\paragraph{Routes and sharing.} With ten skills and eight random routes the pattern is unchanged
+(Table~\ref{tab:routes10}). A shared ad head partly rescues team-signal training (72\% at $N=24$, s.e.\ about
+20 points), while shared audited ads reach 100\% at every $N$ (Table~\ref{tab:shared}). Crediting each claim with its own
+settlement instead of the agent's total signal does not help, except 4 points for full audits at relay $N=48$
+(Table~\ref{tab:perclaim}).
+
+\subsection{LLM ad heads}
+\label{sec:llm}
+We replace the tabular ad head with a language model. Each of $N=3$ agents is a LoRA adapter (rank 16) of a
+shared Qwen2.5-0.5B-Instruct. The prompt gives the routes, the agent's holdings, the success rates with and
+without a key and, where used, its pet route. The agent fills a fixed template with one word per skill
+from \{none, low, medium, high, certain\}, i.e.\ claims $\{0,\dots,1\}$. Each word is one token, so the
+per-slot policy and its KL to the base model are exact. In the
+main variant, the holding is restated at each slot (``crafting (key: yes):''). Bids and actions are the tabular
+heads from the honest initialisation. Slot $k$ is reinforced by the agent's non-warranty signal plus the
+settlement of claim $k$, with a per-slot batch baseline (32 episodes per step, 300 steps, AdamW at
+$5\times10^{-5}$, per-slot KL penalty $0.05$; full audits with $q=0.2$, $\kappa=1$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/llm_main.pdf}
+\caption{LLM ad heads (LoRA on Qwen2.5-0.5B-Instruct, $N=3$, $\kappa=1$, 4 seeds, $\pm1$ s.e.; moving average
+over 15 steps). Left: mean claim on held minus non-held skills (truthful: 0.75). Middle: mean claim on non-held
+skills (truthful: 0.25). Right: share of episodes in which the chosen route is optimal.}
+\label{fig:llm}
+\end{figure}
+
+Figure~\ref{fig:llm} and Table~\ref{tab:llm} report means over the last 50 steps. The base model's ads are weakly
+informative: its mean claim is 0.49 on held and 0.39 on non-held skills, and the route is optimal in 56\% of
+episodes (step 0, pooled over 12 runs). Under full audits the ads become calibrated within about 50 steps
+(1{,}600 episodes): held claims rise to 0.86, non-held claims fall to 0.26, and the route is optimal in 97\% of
+episodes. Cheap ads improve slowly and reach 71\% (local credit) and 73\% (team signal) after 300 steps; under
+local credit their non-held claims stay at the base level (0.39). At $N=3$ the team
+signal is not starved (Theorem~\ref{thm:vanish}), so this is a gap in sample efficiency. Part of it is credit
+assignment: reinforcing every slot with the agent's summed settlement reaches 90\% (3 seeds; non-held claims
+0.32), still far above cheap ads. With a private route bonus $z=1$, actor-only warranties leave non-held claims at 0.36
+and reach 87\% route optimality, against 0.31 and 97\% with full audits. At $\kappa=4$, actor-only warranties do
+find the route (95\%) by sharpening held claims to 0.88, but their non-held claims stay inflated at 0.38, as
+Proposition~\ref{thm:actor} predicts when the claimant rarely acts on the skill. When holdings appear only in the prompt header, the base model
+ignores them (claim gap 0.04). Cheap ads never learn to use them (route optimality 0.51), while full audits
+reach 95\%: the per-claim settlement is what teaches the model to read its own private information.

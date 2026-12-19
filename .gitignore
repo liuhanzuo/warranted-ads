@@ -1,0 +1,16 @@
+# environments and caches
+p0_sim/.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# LaTeX build artefacts
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.synctex.gz
+# InsightPro runs: keep only the final idea write-ups, not downloaded pages or raw caches
+insightpro_runs/*/*
+!insightpro_runs/*/*.md
+!insightpro_runs/*/IDEAS.json

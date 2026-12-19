@@ -1,0 +1,46 @@
+[
+ {
+  "mech": "M0",
+  "lam": 0.0,
+  "beta": 0.0,
+  "eff": 0.9114163208564778,
+  "eff_sd": 0.0,
+  "eff_rand": 0.6666254660231365,
+  "eff_rand_sd": 0.0,
+  "spearman": 0.859267540941318,
+  "spearman_sd": 0.0,
+  "price": 0.7752421875000001,
+  "price_sd": 0.0,
+  "reopen": 0.0001171875,
+  "reopen_sd": 0.0,
+  "bid_by_bin": [
+   0.256,
+   0.598,
+   0.709,
+   0.794,
+   0.8
+  ]
+ },
+ {
+  "mech": "M0",
+  "lam": 0.0,
+  "beta": 0.2,
+  "eff": 0.6666254660231364,
+  "eff_sd": 0.0,
+  "eff_rand": 0.6666254660231365,
+  "eff_rand_sd": 0.0,
+  "spearman": NaN,
+  "spearman_sd": NaN,
+  "price": 0.8,
+  "price_sd": 0.0,
+  "reopen": 0.0,
+  "reopen_sd": 0.0,
+  "bid_by_bin": [
+   0.8,
+   0.8,
+   0.8,
+   0.8,
+   0.8
+  ]
+ }
+]
