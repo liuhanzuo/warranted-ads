@@ -14,3 +14,9 @@ __pycache__/
 insightpro_runs/*/*
 !insightpro_runs/*/*.md
 !insightpro_runs/*/IDEAS.json
+marl/results/llm_mpt8b_invalid_baseline/
+marl/results/llm_mpt8b/*.lock
+marl/results/llm_mpt8b/*.fail
+marl/results/llm_mpt/*.lock
+paper/*.fdb_latexmk
+paper/*.fls

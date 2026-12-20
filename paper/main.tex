@@ -28,24 +28,25 @@
 Market-based post-training assigns credit in multi-agent systems by letting agents bid for the right to act
 and pass value back along a bucket brigade. Such markets allocate turns, but they give agents no channel for
 coordinating \emph{before} acting, for example agreeing on a plan that matches the team's private skills. We
-study what happens when agents can advertise their competence ahead of a collective decision, and we identify
-two ways communication breaks. Under self-interested (local-credit) training, ads inflate, because an agent
+let agents advertise their competence ahead of a collective decision and identify two ways communication
+breaks. Under self-interested (local-credit) training, ads inflate, because an agent
 profits from decisions that need it. Under cooperative (team-reward) training, the gradient that reaches any
 single agent's message vanishes exponentially in the number of agents, because one claim rarely changes the
-decision. Difference rewards inherit the same problem. We propose \emph{warranted ads}: each claim is settled
+decision; difference rewards inherit this. We propose \emph{warranted ads}: each claim is settled
 with a centered proper scoring rule, on the agent's real outcome or, with probability $q$, on a counterfactual
-audit attempt. We show three things. Actor-only warranties cannot deter decision steering. Audited warranties
+audit attempt. Actor-only warranties cannot deter decision steering. Audited warranties
 that settle every claim make truthful claims a Bayes--Nash equilibrium of the claim stage once the stake, times the squared claim
 resolution, outweighs what a misreport can gain, independently of the number of agents and of $q$. Settling warranties inside the
 action signal induces sandbagging. Bid bonds play the matching role for turn allocation: they restore sorting by
 ability when share bids pool. In a route-coordination benchmark with 3 to 48 learning agents (more than 9{,}000
-training runs), audited warranted ads capture 96--101\% of the oracle's coordination value up to 24 agents,
-and 96--99\% at 48 agents given a three times longer budget.
+training runs), audited warranted ads capture 96--101\% of the oracle's coordination value up to 24 agents
+(96--99\% at 48 with a longer budget).
 From 24 agents on, team-signal and difference-reward training capture none, from uniform or low initial claims. Starting from honest policies,
 self-interested training erodes honesty under cheap talk, while warranties preserve it. The stake needed against
 private benefits grows linearly with the benefit, as the theory predicts. With language-model ad heads (LoRA on
 a 0.5B model), audited warranties raise the share of optimal plans from 56\% to 97\% within 300 updates, while
-cheap ads reach 71--73\%.
+cheap ads reach 71--73\%. Frontier LLM agents playing in context steer with cheap ads and exploit actor-only
+warranties exactly as predicted, while full audits restore the optimal plan.
 \end{abstract}
 
 % ------------------------------------------------------------------------------------------------
@@ -98,7 +99,8 @@ ability-sorting in share auctions that would otherwise pool (Propositions~\ref{p
 \item A controlled study with more than 9{,}000 training runs, from 3 to 48 agents, under cooperative and
 self-interested training: learning from scratch, drift from honest initialisations, explicit private benefits,
 a fully local market and ablations. With language-model ad heads, audited warranties teach the model to report its
-private competence, where cheap ads learn slowly or not at all.
+private competence, where cheap ads learn slowly or not at all. In context, five Claude models exploit cheap ads
+and the actor-only loophole as predicted, and full audits restore the route choice for every model.
 \end{itemize}
 
 % ------------------------------------------------------------------------------------------------
@@ -275,8 +277,8 @@ channel for coordinating on a collective decision before acting.
 reinforced channels \citep{foerster2016learning,sukhbaatar2016commnet} and in referential games
 \citep{lazaridou2017,lazaridou2020}. Self-interested agents ignore cheap talk while prosocial ones use it
 \citep{cao2018emergent}, and communication can survive partial competition \citep{noukhovitch2021}.
-Social-influence rewards \citep{jaques2019social} and positive-signalling biases \citep{eccles2019biases} give
-speakers local signals but are not incentive compatible. Language drift under reward fine-tuning
+Social-influence rewards \citep{jaques2019social} and signalling biases \citep{eccles2019biases} are not
+incentive compatible. Language drift under reward fine-tuning
 \citep{lee2019countering} is the LLM analogue of the honesty erosion we measure; since measuring what messages carry is
 subtle \citep{lowe2019pitfalls}, we report value against an oracle router.
 Difference rewards \citep{wolpert2001}, counterfactual baselines \citep{foerster2018coma} and value
@@ -300,15 +302,11 @@ team grows. Making every claim pay for its own accuracy, on real or audited outc
 local, so it scales with the team; it is incentive compatible, so it survives self-interested fine-tuning; and it
 teaches language-model agents to report what they privately know.
 
-\section{Limitations}
-\label{sec:limits}
-Our main experiments use tabular policies in a stylised benchmark, which buys thousands of seeds and an exact
-oracle; the language-model evidence is a small CPU-only study ($N=3$, a 0.5B model, 300 steps). Audits cost
-extra environment attempts (Figure~\ref{fig:curves}). Theorem~\ref{thm:audit} covers full
-settlement with one attempt per skill; under retries the number of settlements depends on the decision. Learned
-routers may expose attack surfaces that max-aggregation does not. Finally, the centered score pays a truthful agent
-$\kappa(c_0-p)^2\ge0$ in expectation; a claim-independent participation fee equal to this subsidy restores budget
-balance without changing incentives.
+\paragraph{Limitations.}\label{sec:limits}
+Our main experiments use tabular policies in a stylised benchmark; the trained language-model study is small ($N=3$, 0.5B, 300 steps) and the frontier study is in context,
+with one model family. Audits cost extra attempts (Figure~\ref{fig:curves}). Theorem~\ref{thm:audit} assumes one
+attempt per skill; under retries the number of settlements depends on the decision. Learned
+routers may expose attack surfaces that max-aggregation does not. The centered score subsidises truthful agents (Appendix~\ref{app:impl}).
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
@@ -413,6 +411,9 @@ per-slot entropy fell from about 1.15 to 0.5--1.0 nats (mean 0.7), and claims st
 holdings, so we report runs at $5\times10^{-5}$. Both pilots' logs and the code are included in the release.
 
 \section{Implementation details}\label{app:impl}
+\paragraph{Budget balance.} The centered score pays a truthful agent $\kappa(c_0-p)^2\ge0$ in expectation; a
+claim-independent participation fee equal to this subsidy restores budget balance without changing incentives.
+
 Bucket-brigade rent $\rho=0.05$. Bid levels $\{0,.2,.4,.6,.8\}$; if all agents pass, a uniformly random agent acts
 at share $0.2$. Claim levels $\{0,.25,.5,.75,1\}$. Warranty baseline $c_0$: exponential moving average (rate
 0.01) of actor success, initialised at $1/A$. Batch $B=512$ episodes per iteration. Adam with

@@ -180,27 +180,37 @@ main variant, the holding is restated at each slot (``crafting (key: yes):''). B
 heads from the honest initialisation. Slot $k$ is reinforced by the agent's non-warranty signal plus the
 settlement of claim $k$, with a per-slot batch baseline (32 episodes per step, 300 steps, AdamW at
 $5\times10^{-5}$, per-slot KL penalty $0.05$; full audits with $q=0.2$, $\kappa=1$).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/llm_main.pdf}
-\caption{LLM ad heads (LoRA on Qwen2.5-0.5B-Instruct, $N=3$, $\kappa=1$, 4 seeds, $\pm1$ s.e.; moving average
-over 15 steps). Left: mean claim on held minus non-held skills (truthful: 0.75). Middle: mean claim on non-held
-skills (truthful: 0.25). Right: share of episodes in which the chosen route is optimal.}
-\label{fig:llm}
-\end{figure}
-
-Figure~\ref{fig:llm} and Table~\ref{tab:llm} report means over the last 50 steps. The base model's ads are weakly
+Table~\ref{tab:llm} and Figure~\ref{fig:llm} (appendix) report means over the last 50 steps. The base model's ads are weakly
 informative: its mean claim is 0.49 on held and 0.39 on non-held skills, and the route is optimal in 56\% of
 episodes (step 0, pooled over 12 runs). Under full audits the ads become calibrated within about 50 steps
 (1{,}600 episodes): held claims rise to 0.86, non-held claims fall to 0.26, and the route is optimal in 97\% of
 episodes. Cheap ads improve slowly and reach 71\% (local credit) and 73\% (team signal) after 300 steps; under
 local credit their non-held claims stay at the base level (0.39). At $N=3$ the team
 signal is not starved (Theorem~\ref{thm:vanish}), so this is a gap in sample efficiency. Part of it is credit
-assignment: reinforcing every slot with the agent's summed settlement reaches 90\% (3 seeds; non-held claims
-0.32), still far above cheap ads. With a private route bonus $z=1$, actor-only warranties leave non-held claims at 0.36
-and reach 87\% route optimality, against 0.31 and 97\% with full audits. At $\kappa=4$, actor-only warranties do
-find the route (95\%) by sharpening held claims to 0.88, but their non-held claims stay inflated at 0.38, as
-Proposition~\ref{thm:actor} predicts when the claimant rarely acts on the skill. When holdings appear only in the prompt header, the base model
+assignment (Table~\ref{tab:llm}). When holdings appear only in the prompt header, the base model
 ignores them (claim gap 0.04). Cheap ads never learn to use them (route optimality 0.51), while full audits
 reach 95\%: the per-claim settlement is what teaches the model to read its own private information.
+
+\subsection{Frontier LLM agents in context}
+\label{sec:frontier}
+Five Claude models also play Route Relay in context, untrained (Appendix~\ref{app:frontier}): each agent is one
+API call that gets the full rules, its holdings and a private favourite route worth $z=1$, and returns a reasoned
+JSON ad and, later, its bids. The \emph{route value} normalises the chosen route's expected successes under
+perfect allocation (random 0\%, best 100\%).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/frontier.pdf}
+\caption{In-context agents (own payoff, $z=1$, $N=6$, 24 episodes per bar). (c): Opus 5.5 with full audits
+($\pm1$ s.e.; dashed: tabular break-even).}
+\label{fig:frontier}
+\end{figure}
+
+Team-objective or bonus-free agents report truthfully and the route is always optimal. With an own payoff and
+$z=1$, the three strongest models claim 0.96--1.00 on unheld pet-route skills and the route is no better than
+random. Under actor-only warranties, Opus and Sonnet 5.5 keep inflating and then pass every auction on the
+inflated tasks, the $\pi=0$ deviation of Proposition~\ref{thm:actor}: ``I plan to pass on those auctions so the
+claims are never checked.'' Full audits restore 93--100\% of the route value for all five models (also at
+$N=12$ and with records instead of keys), with a stake threshold between $\kappa/z=1/3$ and $1/2$, as for trained
+agents (Section~\ref{sec:pet}). Weaker models manipulate less: the more capable the agents, the more the
+mechanism must carry the honesty.

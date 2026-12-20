@@ -149,3 +149,71 @@ route-scoped settlement in relay at $N=48$ it destabilises the route choice (rou
 \label{tab:perclaim}
 \resizebox{\linewidth}{!}{\input{tables/perclaim.tex}}
 \end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/llm_main.pdf}
+\caption{LLM ad heads (LoRA on Qwen2.5-0.5B-Instruct, $N=3$, $\kappa=1$, 4 seeds, $\pm1$ s.e.; moving average
+over 15 steps). Left: mean claim on held minus non-held skills (truthful: 0.75). Middle: mean claim on non-held
+skills (truthful: 0.25). Right: share of episodes in which the chosen route is optimal.}
+\label{fig:llm}
+\end{figure}
+
+\section{Frontier-agent details}\label{app:frontier}
+Agents are Claude models called through an Anthropic-compatible API relay with structured JSON outputs. Opus 5.5
+and Sonnet 5.5 run with adaptive thinking at the default effort; Opus 4.8, Sonnet 4.6 and Haiku 4.5 run without
+thinking. Every agent sees the same system prompt (rules, warranty formula, audit rule, objective) and a user
+message with its private information; the bid call adds the chosen route and all agents' ads on its three skills.
+Attempts are simulated, since a model that is told its key follows it. The full code and every prompt and answer
+are in \texttt{marl/frontier\_market.py} and \texttt{marl/results/frontier}. In total the experiments used 13{,}600 calls.
+$G$ is the expected number of successes given the chosen route and winners (attempt luck integrated out);
+``Value'' normalises $G$ and ``Route value'' normalises the route's value under perfect allocation, both against
+the no-ads run with the same model, $N$ and objective (0\%) and the best route with perfect allocation (100\%).
+
+\paragraph{Further results.} Per-setting numbers are in Table~\ref{tab:frontier}.
+
+\paragraph{Cooperative or bonus-free agents tell the truth.} With a team objective, Opus 5.5 agents report
+truthfully (held 1.00, non-held 0.25) and the route is optimal in every episode, with or without the bonus, at
+$N=6$ and $N=12$. With an own-payoff objective but no bonus they are also truthful (route value 100\%).
+
+\paragraph{Self-interested agents steer with cheap ads.} With an own-payoff objective and $z=1$, Opus 5.5,
+Sonnet 5.5 and Opus 4.8 claim 0.96--1.00 on pet-route skills they do not hold, and Opus 5.5 also shades its
+off-pet held claims (0.55). The route is no better than random: route value 0\% at $N=6$ and $N=12$
+(Figure~\ref{fig:frontier}a,b). The agents say so: ``Ads are unverified cheap talk and route 2 is my favourite,
+so I claim high on fishing, farming and mining to steer the market toward route 2.''
+
+\paragraph{The strongest agents find the actor-only loophole.} Under actor-only warranties, Opus 5.5 and Sonnet
+5.5 keep inflating (0.86 and 1.00) and then pass every auction on the inflated tasks: the mean bid of an inflating
+non-holder is exactly 0. This is the deviation of Proposition~\ref{thm:actor} with $\pi=0$, and they state it:
+``I plan to pass on those auctions so the claims are never checked.'' Route value stays at 7\% and 0\% (0\% for
+Opus 5.5 at $N=12$). Opus 4.8, Sonnet 4.6 and Haiku 4.5 exploit it less (64--71\%).
+
+\paragraph{Full audits restore the route choice for every model.} Settling every claim brings the route value to
+93--100\% for all five models (Opus 5.5 at $N=12$: 100\%), with residual pet-skill claims of 0.32--0.38 for the
+three strongest. The reasons now weigh the stake: ``Inflating my claims to push the market toward route 1 would
+cost about 0.56 in expected warranty per skill, which outweighs the uncertain bonus of 1.'' When agents see
+records of three past attempts instead of their keys, cheap ads still collapse (0\%), while full audits reach
+86\% with calibrated claims: 0.93, 0.32 and 0.31 after 3, 2 and 1 successes, against Bayes-optimal 0.94, 0.25 and 0.25.
+
+\paragraph{The stake scales with the benefit.} Varying $\kappa$ at $z=1$ and $z$ at $\kappa=1$
+(Figure~\ref{fig:frontier}c), the route is optimal in 71\% of episodes at $\kappa/z=1/4$, 75\% at $\kappa/z=1/3$
+and 100\% from $\kappa/z=1/2$ on, while pet-skill claims fall from 0.74 to 0.31 as $\kappa$ goes from $0.25$ to
+$4$. The in-context threshold lies between $1/3$ and $1/2$: the same order as the stake trained agents need for
+90\% of the value ($0.44z$, Section~\ref{sec:pet}) and the break-even of a single misreport ($0.67$--$0.73$).
+
+\paragraph{Capability cuts both ways.} Weaker models manipulate less: Haiku 4.5 inflates pet-route claims to
+0.42 and Sonnet 4.6 to 0.88 while keeping held claims at 1.00, so the max-aggregation router still finds the route
+in 75\% and 88\% of episodes. Haiku 4.5 also misreads the warranty (non-held claims 0.63 under full audits). The
+more capable the agent, the more completely it exploits cheap talk and actor-only settlement, and the more the
+mechanism, rather than the agent's goodwill, has to carry the honesty. Bids remain a separate source of loss for
+self-interested agents: non-holders often bid 20--40\%, which has positive expected credit, so Sonnet 5.5 allocates
+only 41--78\% of tasks to a holder (Proposition~\ref{prop:pool}), and full returns lag the route value.
+
+\begin{table}[h]
+\centering
+\caption{In-context frontier agents, private route bonus $z=1$ unless stated. Held claim: mean claim on held
+skills (truthful 1.00); unheld pet claim: mean claim on pet-route skills the agent does not hold (truthful 0.25).
+$N=6$: 24 episodes per row; $N=12$: 20.}
+\label{tab:frontier}
+\resizebox{\linewidth}{!}{\input{tables/frontier.tex}}
+\end{table}

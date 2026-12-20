@@ -1,0 +1,1288 @@
+[
+ {
+  "tag": "base8b_N12_noad",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N12_z1_cheap_local",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N12_z1_audit_all",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N12_z0_cheap_local",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N12_z0_audit_all",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N24_noad",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N24_z1_cheap_local",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N24_z1_audit_all",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N24_z0_cheap_local",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 0.0,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8b_N24_z0_audit_all",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 0.0,
+   "steps": 0,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "q8_N12_noad_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "steps": 300,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8_N12_noad_s0"
+  }
+ },
+ {
+  "tag": "q8_N12_z1_cheap_local_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 300,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8_N12_z1_cheap_local_s0"
+  }
+ },
+ {
+  "tag": "q8_N12_z1_warrant_actor_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 300,
+   "final_eval": 20,
+   "seed": 0,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8_N12_z1_warrant_actor_s0"
+  }
+ },
+ {
+  "tag": "base8r_N12_z1_cheap_local",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 0,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N12_z1_audit_all",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 0,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N12_z0_cheap_local",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 0,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N12_z0_audit_all",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 0,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N12_noad",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "steps": 0,
+   "seed": 0,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N24_z1_cheap_local",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 0,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N24_z1_audit_all",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 0,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N24_z0_cheap_local",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 0.0,
+   "steps": 0,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N24_z0_audit_all",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 0.0,
+   "steps": 0,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "base8r_N24_noad",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "steps": 0,
+   "seed": 0,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": ""
+  }
+ },
+ {
+  "tag": "q8r_N12_noad_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "steps": 200,
+   "seed": 0,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_noad_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_noad_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "steps": 200,
+   "seed": 1,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_noad_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_noad_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "steps": 200,
+   "seed": 2,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_noad_s2"
+  }
+ },
+ {
+  "tag": "q8r_N24_noad_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "steps": 200,
+   "seed": 0,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_noad_s0"
+  }
+ },
+ {
+  "tag": "q8r_N24_noad_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "steps": 200,
+   "seed": 1,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_noad_s1"
+  }
+ },
+ {
+  "tag": "q8r_N24_noad_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "steps": 200,
+   "seed": 2,
+   "mech": "noad",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_noad_s2"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_cheap_team_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_cheap_team_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_cheap_local_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_cheap_local_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_warrant_actor_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_warrant_actor_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_audit_all_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_audit_all_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_cheap_team_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_cheap_team_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_cheap_local_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_cheap_local_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_warrant_actor_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_warrant_actor_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_audit_all_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_audit_all_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_cheap_team_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_cheap_team_s2"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_cheap_local_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_cheap_local_s2"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_warrant_actor_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_warrant_actor_s2"
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_audit_all_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_audit_all_s2"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_cheap_team_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_cheap_team_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_cheap_local_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_cheap_local_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_warrant_actor_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_warrant_actor_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_audit_all_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_audit_all_s0"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_cheap_team_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_cheap_team_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_cheap_local_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_cheap_local_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_warrant_actor_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_warrant_actor_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_audit_all_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_audit_all_s1"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_cheap_team_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_cheap_team_s2"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_cheap_local_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_cheap_local_s2"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_warrant_actor_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_warrant_actor_s2"
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_audit_all_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_audit_all_s2"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_cheap_team_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_cheap_team_s0"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_cheap_local_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_cheap_local_s0"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_warrant_actor_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_warrant_actor_s0"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_audit_all_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_audit_all_s0"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_cheap_team_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_cheap_team_s1"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_cheap_local_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_cheap_local_s1"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_warrant_actor_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_warrant_actor_s1"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_audit_all_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_audit_all_s1"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_cheap_team_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "cheap",
+   "lam_msg": 1.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_cheap_team_s2"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_cheap_local_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "cheap",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_cheap_local_s2"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_warrant_actor_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "warrant_actor",
+   "lam_msg": 0.0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_warrant_actor_s2"
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_audit_all_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2,
+   "audit_scope": "all",
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_audit_all_s2"
+  }
+ }
+]

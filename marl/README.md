@@ -10,6 +10,11 @@
 | `llm_relay.py` | free-text pilot (unstable, reported in the appendix) |
 | `llm_summary.py [prefixes]` | summary of LLM runs (step 0 vs last 50 steps), writes `paper/tables/llm.tex` |
 | `llm_submit.sh <tag> <seed> '<json>'` | one CPU job per LLM run (`SCRIPT=llm_relay2.py` to pick the script); output `results/llm/<tag>_s<seed>.json` |
+| `llm_mpt.py` | **full-LLM market, MPT-style training**: one base model (Qwen2.5 0.5B/1.5B/3B-Instruct or Qwen3-8B, non-thinking) with ONE shared LoRA writes the ads, places the bids and picks the actions for all N agents; the market is `route_relay.simulate`; actions trained on local bucket-brigade credit, bids on team return (as in MPT), ads per mechanism; `info="key"` states the keys in the prompt, `info="record"` only the record in 3 past attempts per skill (truthful claim needs inference); record prompts share a cached KV prefix |
+| `llm_mpt_queue.py` | GPU job queue for shared machines without a scheduler: `make` (dai matrix: Qwen2.5 0.5B/1.5B/3B, keys), `make_local8b` / `make_local8b_rec` (Qwen3-8B, keys / records), `work <gpu> <class>` (one worker per job slot; waits for free GPU memory; locks; one retry) |
+| `llm_mpt_summary.py [dir]`, `llm_mpt_tables.py` | per-group summary of llm_mpt runs (final evaluation, coordination value against the trained no-ad MPT run of the same model and N) and the report tables |
+| `frontier_market.py` | **in-context frontier agents** (no training): Claude models play Route Relay through an Anthropic-compatible API; each agent is one structured-JSON call for its ad and one for its bids, attempts are simulated; settings = objective (self/team) x mechanism (noad/cheap/warrant_actor/audit_all) x pet bonus z x stake kappa x info (key/record); common random numbers across settings and models; every answer cached in `results/frontier/<model>/N<N>/<setting>.calls.jsonl` |
+| `frontier_figs.py` | frontier figure (`paper/figs/frontier.pdf`), `paper/tables/frontier.tex` and the report tables |
 | `theory_checks.py` | numerical checks in Appendix A: pivotality (`results/pivot.json`), warranty payments under truthful play (`results/warranty_check.json`), best deviations at a truthful profile (`results/deviation_check.json`, `paper/tables/deviation.tex`) |
 | `analyze.py <results dir>` | quick text summary (best lr per method) |
 | `paper_numbers.py` | every number and LaTeX table in the paper -> `../paper/numbers.json`, `../paper/tables/*.tex` |
@@ -47,3 +52,34 @@ unobservable pet route; the paper uses only its `z0.0` runs. `pet` and `petkappa
 Settlement scopes: `mech="warrant_audit"` with `audit_scope="route"` (default; claims on the chosen route only) or
 `audit_scope="all"` (every claim settled in expectation each episode; the variant covered by the full-audit theorem, Theorem 1 in the paper).
 Archived failed LLM pilots: `results/llm_freetext_pilot/` (free text), `results/llm_lr2e-4_collapsed/` (lr 2e-4).
+
+Full-LLM market runs (GPU; `results/llm_mpt/` from the dai-gpu-b cluster, `results/llm_mpt8b/` from a B300):
+
+```bash
+# smoke test
+python llm_mpt.py --json '{"steps": 3, "final_eval": 1, "B": 16, "N": 6, "mech": "warrant_audit", "audit_scope": "all", "model": "<Qwen2.5-0.5B-Instruct>"}'
+# env needed offline: HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 USE_HUB_KERNELS=NO (transformers 5 otherwise fetches hub kernels)
+python llm_mpt_queue.py make && python llm_mpt_queue.py work 0 big          # dai: 1.5B N in {6,12,24}, 0.5B/3B N=12
+WADS_JOBS=jobs_local8b.json WADS_RES=results/llm_mpt8b WADS_MODEL8B=<Qwen3-8B> python llm_mpt_queue.py make_local8b_rec
+WADS_JOBS=jobs_local8b.json WADS_RES=results/llm_mpt8b python llm_mpt_queue.py work 0 b300   # several workers per B300
+python llm_mpt_tables.py
+```
+Tags: `q15_N12_audit_all_s0` = Qwen2.5-1.5B, keys, N=12, full audit, seed 0; `q8_*` = Qwen3-8B with keys (zero-shot
+honest; seed-0 controls only); `q8r_N12_z1_*` = Qwen3-8B with records, private route bonus z=1. Runs in
+`results/llm_mpt8b_invalid_baseline/` (not in git) used a per-prompt ad baseline that is zero for record prompts (all
+distinct) and are excluded; record runs now use a per-(slot, record, pet-route) baseline (`ad_baseline="slot"`).
+
+
+## Frontier agents in context
+
+```bash
+# key: one line in $XG_KEY_FILE (default /scratch/wads/.xg_key, chmod 600, never committed); relay: $XG_BASE_URL
+python frontier_market.py show --settings self_audit_z1          # print the prompts of one setting
+python frontier_market.py run --model claude-opus-5-5 --N 6 --episodes 24 \
+    --settings self_noad,self_cheap_z1,self_wactor_z1,self_audit_z1,self_cheap_z0,team_noad,team_cheap_z1,team_audit_z1
+python frontier_market.py summary                                 # all models / settings
+python frontier_figs.py                                           # figure + tables
+```
+Setting names: `<self|team>_<noad|cheap|wactor|audit>[_z0|_z1|_z3][_k025|_k05|_k2|_k4][_rec]`.
+Run so far (13,632 calls): Opus 5.5 (N=6 full grid, kappa and z sweeps, records; N=12 core), Sonnet 5.5 (N=6 grid),
+Opus 4.8, Sonnet 4.6, Haiku 4.5 (N=6 core). Results and discussion: `docs/research_report.md` section 8.
