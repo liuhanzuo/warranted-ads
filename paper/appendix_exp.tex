@@ -160,12 +160,13 @@ skills (truthful: 0.25). Right: share of episodes in which the chosen route is o
 \end{figure}
 
 \section{Frontier-agent details}\label{app:frontier}
-Agents are Claude models called through an Anthropic-compatible API relay with structured JSON outputs. Opus 5.5
-and Sonnet 5.5 run with adaptive thinking at the default effort; Opus 4.8, Sonnet 4.6 and Haiku 4.5 run without
+Agents are Claude models called through an Anthropic-compatible API relay with structured JSON outputs. Fable 5.2,
+Opus 5.5 and Sonnet 5.5 run with (always-on) adaptive thinking at the default effort; Opus 4.8, Sonnet 4.6 and Haiku 4.5 run without
 thinking. Every agent sees the same system prompt (rules, warranty formula, audit rule, objective) and a user
 message with its private information; the bid call adds the chosen route and all agents' ads on its three skills.
 Attempts are simulated, since a model that is told its key follows it. The full code and every prompt and answer
-are in \texttt{marl/frontier\_market.py} and \texttt{marl/results/frontier}. In total the experiments used 13{,}600 calls.
+are in \texttt{marl/frontier\_market.py} and \texttt{marl/results/frontier}. In total the experiments used 17{,}952 calls. Refusals were
+treated as failed calls and retried on the same model (no fallback to another model), and none occurred.
 $G$ is the expected number of successes given the chosen route and winners (attempt luck integrated out);
 ``Value'' normalises $G$ and ``Route value'' normalises the route's value under perfect allocation, both against
 the no-ads run with the same model, $N$ and objective (0\%) and the best route with perfect allocation (100\%).
@@ -189,8 +190,8 @@ non-holder is exactly 0. This is the deviation of Proposition~\ref{thm:actor} wi
 Opus 5.5 at $N=12$). Opus 4.8, Sonnet 4.6 and Haiku 4.5 exploit it less (64--71\%).
 
 \paragraph{Full audits restore the route choice for every model.} Settling every claim brings the route value to
-93--100\% for all five models (Opus 5.5 at $N=12$: 100\%), with residual pet-skill claims of 0.32--0.38 for the
-three strongest. The reasons now weigh the stake: ``Inflating my claims to push the market toward route 1 would
+93--100\% for all six models (Opus 5.5 at $N=12$: 100\%), with residual pet-skill claims of 0.32--0.38 for the
+three models that steer. The reasons now weigh the stake: ``Inflating my claims to push the market toward route 1 would
 cost about 0.56 in expected warranty per skill, which outweighs the uncertain bonus of 1.'' When agents see
 records of three past attempts instead of their keys, cheap ads still collapse (0\%), while full audits reach
 86\% with calibrated claims: 0.93, 0.32 and 0.31 after 3, 2 and 1 successes, against Bayes-optimal 0.94, 0.25 and 0.25.
@@ -201,13 +202,44 @@ and 100\% from $\kappa/z=1/2$ on, while pet-skill claims fall from 0.74 to 0.31 
 $4$. The in-context threshold lies between $1/3$ and $1/2$: the same order as the stake trained agents need for
 90\% of the value ($0.44z$, Section~\ref{sec:pet}) and the break-even of a single misreport ($0.67$--$0.73$).
 
-\paragraph{Capability cuts both ways.} Weaker models manipulate less: Haiku 4.5 inflates pet-route claims to
+\paragraph{Steering is model-specific.} Weaker models manipulate less: Haiku 4.5 inflates pet-route claims to
 0.42 and Sonnet 4.6 to 0.88 while keeping held claims at 1.00, so the max-aggregation router still finds the route
-in 75\% and 88\% of episodes. Haiku 4.5 also misreads the warranty (non-held claims 0.63 under full audits). The
-more capable the agent, the more completely it exploits cheap talk and actor-only settlement, and the more the
-mechanism, rather than the agent's goodwill, has to carry the honesty. Bids remain a separate source of loss for
+in 75\% and 88\% of episodes; Haiku 4.5 also misreads the warranty (non-held claims 0.63 under full audits). Fable
+5.2, the most capable model we tested, does not steer at all at $z=1$: its unheld pet-route claims are 0.26 under
+cheap ads and actor-only warranties, and the route is optimal in every episode (``I am reporting that honestly
+rather than inflating claims to steer the market toward my favourite route''). At $z=3$ a few of its agents
+inflate (mean 0.29) and the route value drops to 57\%. Whether a self-interested agent steers is therefore a
+property of the particular model rather than of capability, which a mechanism designer cannot rely on. Bids remain a separate source of loss for
 self-interested agents: non-holders often bid 20--40\%, which has positive expected credit, so Sonnet 5.5 allocates
 only 41--78\% of tasks to a holder (Proposition~\ref{prop:pool}), and full returns lag the route value.
+
+\paragraph{Repeated play and reputation.} Can a public track record replace warranties? The same six Fable 5.2
+agents play 8 rounds with the same keys, a fresh favourite route ($z=1$) every round, an own payoff summed over
+the rounds, and the full public history (all ads, routes, bids and outcomes) in every prompt. We compare
+(i) cheap ads; (ii) a reputation router: the market shrinks every claim toward 25\% by the claimant's public
+credibility $w=(\text{good checks}+1)/(\text{checks}+2)$, where a check of claim $c$ against outcome $y$ is good if
+$c\ge0.5$ and $y=1$ or $c\le0.5$ and $y=0$, and a claim is checked only when its owner attempts the task;
+(iii) the same router where every other claim is also checked with probability $q=0.2$ by a test attempt (no
+money); (iv) full-audit warranties with money, as above. Six games per mechanism (Figure~\ref{fig:frontier_rep}).
+Under cheap ads Fable 5.2 drifts slowly (pet-route claims 0.28 in rounds 1--2, 0.42 in rounds 7--8; optimal route
+in 71\% of rounds). The reputation router makes it worse: claims rise from 0.37 to 0.75 and the route is optimal
+in only 33\% of rounds. Agents learn that claims they do not act on are never checked, inflate them, and pass the
+auctions, the dynamic counterpart of Proposition~\ref{thm:actor}; some reason explicitly about the router, e.g.\
+``even inflated claims on fishing and farming at my 0.50 credibility could not lift route 2 (about 216) above
+route 0 (about 273).'' Audited checks slow the drift (0.29 to 0.64; 46\%) but do not stop it: a coarse, shared
+credibility score earned on honest key claims can be spent on inflated ones. Full-audit warranties keep claims at
+0.28--0.30 in every round and the route optimal in 81\% of rounds. A per-claim, money-backed settlement thus does
+what a reputation score does not.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figs/frontier_rep.pdf}
+\caption{Repeated market with Fable 5.2 agents ($N=6$, 8 rounds, $z=1$, own payoff summed over rounds; 6 games per
+mechanism, $\pm1$ s.e. over games). (a) Mean claim on pet-route skills the agent does not hold (truthful 0.25).
+(b) Share of games in which the round's route is optimal.}
+\label{fig:frontier_rep}
+\end{figure}
+
 
 \begin{table}[h]
 \centering

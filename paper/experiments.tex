@@ -193,7 +193,7 @@ reach 95\%: the per-claim settlement is what teaches the model to read its own p
 
 \subsection{Frontier LLM agents in context}
 \label{sec:frontier}
-Five Claude models also play Route Relay in context, untrained (Appendix~\ref{app:frontier}): each agent is one
+Six Claude models also play Route Relay in context, untrained (Appendix~\ref{app:frontier}): each agent is one
 API call that gets the full rules, its holdings and a private favourite route worth $z=1$, and returns a reasoned
 JSON ad and, later, its bids. The \emph{route value} normalises the chosen route's expected successes under
 perfect allocation (random 0\%, best 100\%).
@@ -206,11 +206,11 @@ perfect allocation (random 0\%, best 100\%).
 \label{fig:frontier}
 \end{figure}
 
-Team-objective or bonus-free agents report truthfully and the route is always optimal. With an own payoff and
-$z=1$, the three strongest models claim 0.96--1.00 on unheld pet-route skills and the route is no better than
-random. Under actor-only warranties, Opus and Sonnet 5.5 keep inflating and then pass every auction on the
-inflated tasks, the $\pi=0$ deviation of Proposition~\ref{thm:actor}: ``I plan to pass on those auctions so the
-claims are never checked.'' Full audits restore 93--100\% of the route value for all five models (also at
-$N=12$ and with records instead of keys), with a stake threshold between $\kappa/z=1/3$ and $1/2$, as for trained
-agents (Section~\ref{sec:pet}). Weaker models manipulate less: the more capable the agents, the more the
-mechanism must carry the honesty.
+Team-objective or bonus-free agents report truthfully. With an own payoff and $z=1$, Opus 5.5, Sonnet 5.5 and
+Opus 4.8 claim 0.96--1.00 on unheld pet-route skills, and the route is no better than random. Under actor-only
+warranties, Opus and Sonnet 5.5 inflate and then pass every auction on the inflated tasks (Proposition~\ref{thm:actor}
+with $\pi=0$): ``I plan to pass on those auctions so the claims are never checked.'' Full audits restore
+93--100\% of the route value for all six models, with a stake threshold between $\kappa/z=1/3$ and $1/2$
+(cf.\ Section~\ref{sec:pet}). Unenforced honesty is model-specific and fragile: Fable 5.2 stays truthful under
+cheap talk, but in an 8-round market with a reputation score built from real attempts its pet-route claims rise
+from 0.37 to 0.75 (optimal route in 33\% of rounds, 81\% under full audits; Appendix~\ref{app:frontier}).

@@ -18,7 +18,8 @@ INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 MECH = [("cheap", "Cheap ads", "#008a17"), ("wactor", "Warranted, actor-only", "#f47230"),
         ("audit", "Warranted, full audit", "#257de0")]
 MODELS = [("claude-haiku-4-5-20251001", "Haiku 4.5"), ("claude-sonnet-4-6", "Sonnet 4.6"),
-          ("claude-opus-4-8", "Opus 4.8"), ("claude-sonnet-5-5", "Sonnet 5.5"), ("claude-opus-5-5", "Opus 5.5")]
+          ("claude-opus-4-8", "Opus 4.8"), ("claude-sonnet-5-5", "Sonnet 5.5"), ("claude-opus-5-5", "Opus 5.5"),
+          ("claude-fable-5-2", "Fable 5.2")]
 plt.rcParams.update({"font.size": 8, "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2,
                      "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False,
                      "legend.frameon": False, "lines.linewidth": 1.6, "lines.markersize": 4.5})
@@ -113,7 +114,10 @@ def tables(R):
             ("claude-opus-5-5", 12, "team", ["team_noad", "team_cheap_z1"]),
             ("claude-sonnet-5-5", 6, "self", ["self_noad", "self_cheap_z1", "self_wactor_z1", "self_audit_z1",
                                               "self_cheap_z0"]),
-            ("claude-sonnet-5-5", 6, "team", ["team_noad", "team_cheap_z1", "team_audit_z1"])]
+            ("claude-sonnet-5-5", 6, "team", ["team_noad", "team_cheap_z1", "team_audit_z1"]),
+            ("claude-fable-5-2", 6, "self", ["self_noad", "self_cheap_z1", "self_wactor_z1", "self_audit_z1",
+                                             "self_cheap_z0"]),
+            ("claude-fable-5-2", 6, "team", ["team_noad", "team_cheap_z1"])]
     name = dict(MODELS)
     tex = [r"\begin{tabular}{lllrrrrrrr}", r"\toprule",
            r"Model & Objective & Mechanism & $G$ & Value \% & Route value \% & Route opt. & Alloc. & "
@@ -165,7 +169,66 @@ def tables(R):
                   f"{fmt(r['claim_rec1'])} ({fmt(r['truth_rec1'])}) | {fmt(r['claim_not_pet'])} |")
 
 
+REP = [("rcheap", "Cheap ads", "#008a17", "x"), ("rrep", "Reputation (real attempts)", "#f47230", "s"),
+       ("rrep_audit", "Reputation (+ audits)", "#6a4ce2", "D"), ("raudit", "Warranted, full audit", "#257de0", "o")]
+
+
+def rep_data(model="claude-fable-5-2", tag="N6_R8"):
+    import json
+    out = {}
+    for key, *_ in REP:
+        p = os.path.join(fm.RES, "repeated", model, tag, f"{key}.games.json")
+        if not os.path.exists(p):
+            continue
+        D = json.load(open(p)); games = D["games"]; R = D["setting"]["R"]
+        infl = np.full((len(games), R), np.nan); opt = np.full((len(games), R), np.nan)
+        for g, h in enumerate(games):
+            H = np.array(h[0]["H"]).astype(bool)
+            for t, o in enumerate(h):
+                C = np.array(o["claims"])
+                on = (fm.ROUTES_6[np.array(o["pet_route"])][:, :, None] == np.arange(fm.K)[None, None]).any(1)
+                infl[g, t] = C[~H & on].mean(); opt[g, t] = o["route_opt"]
+        out[key] = (infl, opt)
+    return out
+
+
+def figure_rep():
+    data = rep_data()
+    if not data:
+        return
+    fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.2))
+    fig.subplots_adjust(left=0.08, right=0.99, bottom=0.2, top=0.8, wspace=0.3)
+    for key, lab, col, mk in REP:
+        if key not in data:
+            continue
+        infl, opt = data[key]; n = infl.shape[0]; x = np.arange(1, infl.shape[1] + 1)
+        ax[0].errorbar(x, infl.mean(0), yerr=infl.std(0, ddof=1) / np.sqrt(n), color=col, marker=mk, capsize=2,
+                       label=f"{lab} ({n} games)")
+        ax[1].plot(x, 100 * opt.mean(0), color=col, marker=mk)
+    ax[0].axhline(0.25, color=INK2, lw=0.8, ls="--")
+    ax[0].set_ylabel("claim on unheld pet-route skills"); ax[0].set_xlabel("round"); ax[0].set_ylim(0.15, 1.02)
+    ax[1].set_ylabel("optimal route (%)"); ax[1].set_xlabel("round"); ax[1].set_ylim(0, 105)
+    ax[0].set_title("(a) inflation by round (truthful 0.25)", fontsize=8, color=INK)
+    ax[1].set_title("(b) optimal route by round", fontsize=8, color=INK)
+    for a in ax:
+        a.yaxis.grid(True, color=GRID, lw=0.6); a.set_axisbelow(True)
+    fig.legend(*ax[0].get_legend_handles_labels(), loc="upper left", bbox_to_anchor=(0.06, 1.02), ncol=4, fontsize=6.5,
+               handlelength=1.4, columnspacing=1.0)
+    for ext in ("pdf", "png"):
+        fig.savefig(os.path.join(OUT, "figs", f"frontier_rep.{ext}"), dpi=200, bbox_inches="tight")
+    print("wrote figs/frontier_rep")
+    print("| 机制（Fable 5.2，N=6，8 轮） | 局数 | 第 1–2 轮虚报 | 第 7–8 轮虚报 | 全部轮次虚报 | 第 1–2 轮最优路线 | 第 7–8 轮最优路线 | 全部轮次最优路线 |")
+    print("|---|---|---|---|---|---|---|---|")
+    for key, lab, *_ in REP:
+        if key in data:
+            infl, opt = data[key]
+            print(f"| {lab} | {infl.shape[0]} | {np.nanmean(infl[:, :2]):.2f} | {np.nanmean(infl[:, -2:]):.2f} | "
+                  f"{np.nanmean(infl):.2f} | {100 * opt[:, :2].mean():.0f}% | {100 * opt[:, -2:].mean():.0f}% | "
+                  f"{100 * opt.mean():.0f}% |")
+
+
 if __name__ == "__main__":
     R = rows()
+    figure_rep()
     figure(R)
     tables(R)

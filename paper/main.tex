@@ -45,8 +45,8 @@ From 24 agents on, team-signal and difference-reward training capture none, from
 self-interested training erodes honesty under cheap talk, while warranties preserve it. The stake needed against
 private benefits grows linearly with the benefit, as the theory predicts. With language-model ad heads (LoRA on
 a 0.5B model), audited warranties raise the share of optimal plans from 56\% to 97\% within 300 updates, while
-cheap ads reach 71--73\%. Frontier LLM agents playing in context steer with cheap ads and exploit actor-only
-warranties exactly as predicted, while full audits restore the optimal plan.
+cheap ads reach 71--73\%. Frontier LLM agents playing in context mostly steer with cheap ads and exploit
+actor-only warranties as predicted, while full audits restore the optimal plan for every model.
 \end{abstract}
 
 % ------------------------------------------------------------------------------------------------
@@ -99,8 +99,9 @@ ability-sorting in share auctions that would otherwise pool (Propositions~\ref{p
 \item A controlled study with more than 9{,}000 training runs, from 3 to 48 agents, under cooperative and
 self-interested training: learning from scratch, drift from honest initialisations, explicit private benefits,
 a fully local market and ablations. With language-model ad heads, audited warranties teach the model to report its
-private competence, where cheap ads learn slowly or not at all. In context, five Claude models exploit cheap ads
-and the actor-only loophole as predicted, and full audits restore the route choice for every model.
+private competence, where cheap ads learn slowly or not at all. In context, frontier Claude models mostly exploit
+cheap ads and the actor-only loophole as predicted; full audits restore the route choice for all six models, and
+a reputation score is no substitute in repeated play.
 \end{itemize}
 
 % ------------------------------------------------------------------------------------------------

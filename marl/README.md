@@ -14,6 +14,7 @@
 | `llm_mpt_queue.py` | GPU job queue for shared machines without a scheduler: `make` (dai matrix: Qwen2.5 0.5B/1.5B/3B, keys), `make_local8b` / `make_local8b_rec` (Qwen3-8B, keys / records), `work <gpu> <class>` (one worker per job slot; waits for free GPU memory; locks; one retry) |
 | `llm_mpt_summary.py [dir]`, `llm_mpt_tables.py` | per-group summary of llm_mpt runs (final evaluation, coordination value against the trained no-ad MPT run of the same model and N) and the report tables |
 | `frontier_market.py` | **in-context frontier agents** (no training): Claude models play Route Relay through an Anthropic-compatible API; each agent is one structured-JSON call for its ad and one for its bids, attempts are simulated; settings = objective (self/team) x mechanism (noad/cheap/warrant_actor/audit_all) x pet bonus z x stake kappa x info (key/record); common random numbers across settings and models; every answer cached in `results/frontier/<model>/N<N>/<setting>.calls.jsonl` |
+| `frontier_repeated.py` | repeated version (R rounds, persistent keys, public history): `rcheap`, `rrep` (reputation router, checks only on real attempts), `rrep_audit` (+ audit checks, no money), `raudit` (full-audit warranties); results in `results/frontier/repeated/` |
 | `frontier_figs.py` | frontier figure (`paper/figs/frontier.pdf`), `paper/tables/frontier.tex` and the report tables |
 | `theory_checks.py` | numerical checks in Appendix A: pivotality (`results/pivot.json`), warranty payments under truthful play (`results/warranty_check.json`), best deviations at a truthful profile (`results/deviation_check.json`, `paper/tables/deviation.tex`) |
 | `analyze.py <results dir>` | quick text summary (best lr per method) |
@@ -81,5 +82,7 @@ python frontier_market.py summary                                 # all models /
 python frontier_figs.py                                           # figure + tables
 ```
 Setting names: `<self|team>_<noad|cheap|wactor|audit>[_z0|_z1|_z3][_k025|_k05|_k2|_k4][_rec]`.
-Run so far (13,632 calls): Opus 5.5 (N=6 full grid, kappa and z sweeps, records; N=12 core), Sonnet 5.5 (N=6 grid),
-Opus 4.8, Sonnet 4.6, Haiku 4.5 (N=6 core). Results and discussion: `docs/research_report.md` section 8.
+Run so far (17,952 calls): Opus 5.5 (N=6 full grid, kappa and z sweeps, records; N=12 core), Sonnet 5.5 (N=6 grid),
+Fable 5.2 (N=6 core + z=3; repeated games, 6 x 8 rounds per mechanism), Opus 4.8, Sonnet 4.6, Haiku 4.5 (N=6 core).
+`python frontier_repeated.py run --model claude-fable-5-2 --settings rcheap,rrep,rrep_audit,raudit --games 6 --R 8`.
+Results and discussion: `docs/research_report.md` section 8.
