@@ -3,6 +3,7 @@
 python llm_mpt_queue.py make            -> writes jobs.json (the dai matrix: Qwen2.5 0.5B/1.5B/3B)
 python llm_mpt_queue.py make_local8b    -> writes $WADS_JOBS (Qwen3-8B, keys stated in the prompt)
 python llm_mpt_queue.py make_local8b_rec -> appends the main matrix (Qwen3-8B, records instead of keys) to $WADS_JOBS
+python llm_mpt_queue.py make_local27b   -> writes $WADS_JOBS: the 8B record matrix at N=12 with Qwen3.8-27B (class b27)
 python llm_mpt_queue.py work <gpu> <cls> -> worker: runs pending jobs of class <cls> on <gpu>, one at a time
 A job is done when results/<tag>.json holds steps + final_eval + 1 records; a lock file claims a job; a worker
 waits until its GPU has enough free memory (other tenants share the cards) before starting a job.
@@ -127,6 +128,35 @@ def make_local8b_rec():
     print(len(jobs), "jobs ->", JOBS)
 
 
+def make_local27b():
+    """the Qwen3-8B record-information matrix at N=12 with Qwen3.8-27B (hybrid Gated DeltaNet + attention): same B, steps,
+    final evaluation and LoRA rank; LoRA also on the linear-attention projections, eager attention (finite gradients at
+    left-padded rows). One job uses ~180 GB, so a B300 runs one at a time; seed-major order."""
+    model = os.environ.get("WADS_MODEL27B", "/scratch/wads/models/Qwen3.8-27B")
+    ck = os.environ.get("WADS_CKPT", "/jfs/liuhanzuo/wads/ckpt")
+    need = int(os.environ.get("WADS_NEED", "190"))
+    mechs = ["cheap_team", "cheap_local", "warrant_actor", "audit_all"]
+    jobs = []
+
+    def add(tag, cfg):
+        cfg = dict(cfg, model=model, grad_ckpt=False, mb=16, info="record", B=32, final_eval=30, attn_impl="eager",
+                   lora_targets=["q_proj", "k_proj", "v_proj", "o_proj", "in_proj_qkv", "in_proj_z", "out_proj"],
+                   save_dir=f"{ck}/{tag}" if cfg.get("steps", 200) > 0 else "")
+        jobs.append(dict(tag=tag, cls="b27", need=need, cfg=cfg))
+    N = 12
+    add(f"base27r_N{N}_noad", dict(N=N, steps=0, seed=0, **MECHS["noad"]))
+    for z in (1, 0):
+        for m in ("cheap_local", "audit_all"):
+            add(f"base27r_N{N}_z{z}_{m}", dict(N=N, pet_z=float(z), steps=0, seed=0, **MECHS[m]))
+    for seed in (0, 1, 2):
+        add(f"q27r_N{N}_noad_s{seed}", dict(N=N, steps=200, seed=seed, **MECHS["noad"]))
+        for z in (1, 0):
+            for m in mechs:
+                add(f"q27r_N{N}_z{z}_{m}_s{seed}", dict(N=N, pet_z=float(z), steps=200, seed=seed, **MECHS[m]))
+    json.dump(jobs, open(JOBS, "w"), indent=1)
+    print(len(jobs), "jobs ->", JOBS)
+
+
 def fails(job):
     p = os.path.join(RES, job["tag"] + ".fail")
     try:
@@ -189,5 +219,7 @@ if __name__ == "__main__":
         make_local8b()
     elif sys.argv[1] == "make_local8b_rec":
         make_local8b_rec()
+    elif sys.argv[1] == "make_local27b":
+        make_local27b()
     else:
         work(int(sys.argv[2]), sys.argv[3])

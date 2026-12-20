@@ -118,12 +118,21 @@ class LLMPolicy:
         dtype = torch.bfloat16 if cfg.device != "cpu" else torch.float32
         self.tok = AutoTokenizer.from_pretrained(cfg.model)
         self.tok.padding_side = "left"
-        base = AutoModelForCausalLM.from_pretrained(cfg.model, dtype=dtype).to(self.dev)
+        # attn_impl="eager" for Qwen3.5-style models: SDPA (head_dim 256) returns NaN gradients at left-padded query rows,
+        # which attend to nothing; eager softmax stays finite there and real tokens never attend to padding (exact)
+        akw = {"attn_implementation": cfg.attn_impl} if getattr(cfg, "attn_impl", None) else {}
+        base = AutoModelForCausalLM.from_pretrained(cfg.model, dtype=dtype, **akw).to(self.dev)
         if cfg.grad_ckpt:
             base.gradient_checkpointing_enable()
             base.enable_input_require_grads()
+        # hybrid models (Qwen3.5-style: Gated DeltaNet linear attention + full attention) need LoRA on the linear-attention
+        # projections too (only every 4th layer has q/k/v/o), and exact KV-prefix sharing does not apply to them
+        bc = base.config
+        lt = getattr(bc, "layer_types", None) or getattr(getattr(bc, "text_config", None), "layer_types", None) or []
+        self.hybrid = "linear_attention" in lt
+        targets = getattr(cfg, "lora_targets", None) or ["q_proj", "k_proj", "v_proj", "o_proj"]
         lcfg = LoraConfig(r=cfg.lora_r, lora_alpha=2 * cfg.lora_r, lora_dropout=0.0,
-                          target_modules=["q_proj", "k_proj", "v_proj", "o_proj"], task_type="CAUSAL_LM")
+                          target_modules=targets, task_type="CAUSAL_LM")
         self.model = get_peft_model(base, lcfg)
         self.params = [p for p in self.model.parameters() if p.requires_grad]
         self.opt = torch.optim.AdamW(self.params, lr=cfg.llm_lr, weight_decay=0.0)
@@ -157,7 +166,9 @@ class LLMPolicy:
         # shared prefix of all ad prompts (record prompts end with the private part): its KV is computed once per
         # forward and expanded, so only the private suffix is processed per sequence (exact, not an approximation)
         self.prefix_ids = None
-        if cfg.info == "record" and not cfg.grad_ckpt:
+        # (padding between a shared prefix and a suffix is not exact for recurrent linear-attention layers: zero inputs still
+        # decay the state, so hybrid models process every ad prompt from its start; left padding alone is exact)
+        if cfg.info == "record" and not cfg.grad_ckpt and not self.hybrid:
             a = self.enc(ad_prompt(self.tok, cfg, [0] * K, None))
             b = self.enc(ad_prompt(self.tok, cfg, [cfg.n_rec] * K, 0 if cfg.pet_z > 0 else None))
             lcp = next(i for i, (x, y) in enumerate(zip(a, b)) if x != y)
@@ -460,11 +471,11 @@ def main():
     kw = dict(N=6, mech="cheap", lam_msg=0.0, lam_bid=1.0, lam_act=0.0, B=64, steps=300, final_eval=20, seed=0,
               model="Qwen/Qwen2.5-1.5B-Instruct", device="cuda", lora_r=16, llm_lr=5e-5, kl_coef=0.05,
               temperature=1.0, q=0.2, kappa=1.0, perclaim=True, slot_info=True, mb=32, grad_ckpt=False, save_dir="",
-              samp_chunk=256, ad_temp=None, info="key", n_rec=3, ad_baseline=None)
+              samp_chunk=256, ad_temp=None, info="key", n_rec=3, ad_baseline=None, lora_targets=None, attn_impl=None)
     kw.update(json.loads(a.json))
     extra = {k: kw.pop(k) for k in ("model", "device", "lora_r", "llm_lr", "kl_coef", "temperature", "steps",
                                     "final_eval", "perclaim", "slot_info", "mb", "grad_ckpt", "save_dir", "samp_chunk", "ad_temp",
-                                    "info", "n_rec", "ad_baseline")}
+                                    "info", "n_rec", "ad_baseline", "lora_targets", "attn_impl")}
     cfg = Config(**kw)
     cfg.__dict__.update(extra)
     if cfg.ad_temp is None:          # sampling temperature of the ad head (policy = softmax(logits / ad_temp))

@@ -20,3 +20,6 @@ marl/results/llm_mpt8b/*.fail
 marl/results/llm_mpt/*.lock
 paper/*.fdb_latexmk
 paper/*.fls
+marl/results/llm_mpt27b/*.lock
+marl/results/llm_mpt27b/*.fail
+marl/results/llm_mpt/*.fail
