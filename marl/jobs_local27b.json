@@ -966,5 +966,191 @@
    ],
    "save_dir": "/jfs/liuhanzuo/wads/ckpt/q27r_N12_z0_audit_all_s2"
   }
+ },
+ {
+  "tag": "q27r_N12_z1_audit_route_s0",
+  "cls": "b27",
+  "need": 190,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "model": "/scratch/wads/models/Qwen3.8-27B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "attn_impl": "eager",
+   "lora_targets": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "in_proj_qkv",
+    "in_proj_z",
+    "out_proj"
+   ],
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q27r_N12_z1_audit_route_s0",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q27r_N12_z0_audit_route_s0",
+  "cls": "b27",
+  "need": 190,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 0,
+   "model": "/scratch/wads/models/Qwen3.8-27B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "attn_impl": "eager",
+   "lora_targets": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "in_proj_qkv",
+    "in_proj_z",
+    "out_proj"
+   ],
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q27r_N12_z0_audit_route_s0",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q27r_N12_z1_audit_route_s1",
+  "cls": "b27",
+  "need": 190,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "model": "/scratch/wads/models/Qwen3.8-27B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "attn_impl": "eager",
+   "lora_targets": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "in_proj_qkv",
+    "in_proj_z",
+    "out_proj"
+   ],
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q27r_N12_z1_audit_route_s1",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q27r_N12_z0_audit_route_s1",
+  "cls": "b27",
+  "need": 190,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 1,
+   "model": "/scratch/wads/models/Qwen3.8-27B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "attn_impl": "eager",
+   "lora_targets": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "in_proj_qkv",
+    "in_proj_z",
+    "out_proj"
+   ],
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q27r_N12_z0_audit_route_s1",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q27r_N12_z1_audit_route_s2",
+  "cls": "b27",
+  "need": 190,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "model": "/scratch/wads/models/Qwen3.8-27B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "attn_impl": "eager",
+   "lora_targets": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "in_proj_qkv",
+    "in_proj_z",
+    "out_proj"
+   ],
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q27r_N12_z1_audit_route_s2",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q27r_N12_z0_audit_route_s2",
+  "cls": "b27",
+  "need": 190,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 2,
+   "model": "/scratch/wads/models/Qwen3.8-27B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "attn_impl": "eager",
+   "lora_targets": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "in_proj_qkv",
+    "in_proj_z",
+    "out_proj"
+   ],
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q27r_N12_z0_audit_route_s2",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
  }
 ]

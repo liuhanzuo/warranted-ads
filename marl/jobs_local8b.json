@@ -1284,5 +1284,194 @@
    "final_eval": 30,
    "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_audit_all_s2"
   }
+ },
+ {
+  "tag": "q8r_N12_z1_audit_route_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_audit_route_s0",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_audit_route_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_audit_route_s1",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q8r_N12_z1_audit_route_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z1_audit_route_s2",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_audit_route_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_audit_route_s0",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_audit_route_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 1,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_audit_route_s1",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q8r_N12_z0_audit_route_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 12,
+   "pet_z": 0.0,
+   "steps": 200,
+   "seed": 2,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N12_z0_audit_route_s2",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_audit_route_s0",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 0,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_audit_route_s0",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_audit_route_s1",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 1,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_audit_route_s1",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
+ },
+ {
+  "tag": "q8r_N24_z1_audit_route_s2",
+  "cls": "b300",
+  "need": 60,
+  "cfg": {
+   "N": 24,
+   "pet_z": 1.0,
+   "steps": 200,
+   "seed": 2,
+   "model": "/scratch/wads/models/Qwen3-8B",
+   "grad_ckpt": false,
+   "mb": 16,
+   "info": "record",
+   "B": 32,
+   "final_eval": 30,
+   "save_dir": "/jfs/liuhanzuo/wads/ckpt/q8r_N24_z1_audit_route_s2",
+   "mech": "warrant_audit",
+   "lam_msg": 0.0,
+   "q": 0.2
+  }
  }
 ]

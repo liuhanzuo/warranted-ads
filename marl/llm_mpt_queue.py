@@ -4,6 +4,7 @@ python llm_mpt_queue.py make            -> writes jobs.json (the dai matrix: Qwe
 python llm_mpt_queue.py make_local8b    -> writes $WADS_JOBS (Qwen3-8B, keys stated in the prompt)
 python llm_mpt_queue.py make_local8b_rec -> appends the main matrix (Qwen3-8B, records instead of keys) to $WADS_JOBS
 python llm_mpt_queue.py make_local27b   -> writes $WADS_JOBS: the 8B record matrix at N=12 with Qwen3.8-27B (class b27)
+python llm_mpt_queue.py fill_table      -> appends to $WADS_JOBS the channels the first matrices left out (Table 1 '-' cells)
 python llm_mpt_queue.py work <gpu> <cls> -> worker: runs pending jobs of class <cls> on <gpu>, one at a time
 A job is done when results/<tag>.json holds steps + final_eval + 1 records; a lock file claims a job; a worker
 waits until its GPU has enough free memory (other tenants share the cards) before starting a job.
@@ -157,6 +158,37 @@ def make_local27b():
     print(len(jobs), "jobs ->", JOBS)
 
 
+# channels added after the first matrices so that every model column of Table 1 has all five ad channels
+FILL = {"q05": ("warrant_actor", "audit_route"), "q3": ("warrant_actor", "audit_route"),
+        "q8r": ("audit_route",), "q27r": ("audit_route",)}
+
+
+def fill_table():
+    """for every existing full-audit job of a model in FILL, append the same job (same seed, N, z, model, budget) with
+    each missing channel; written atomically because running workers re-read $WADS_JOBS between jobs"""
+    import re
+    jobs = json.load(open(JOBS))
+    have = {j["tag"] for j in jobs}
+    new = []
+    for j in jobs:
+        m = re.match(r"(q\d+r?)_(.+)_audit_all_(s\d+)$", j["tag"])
+        if not m or m.group(1) not in FILL:
+            continue
+        for mech in FILL[m.group(1)]:
+            tag = j["tag"].replace("_audit_all_", f"_{mech}_")
+            if tag in have:
+                continue
+            cfg = {k: v for k, v in j["cfg"].items() if k not in ("mech", "lam_msg", "q", "audit_scope")}
+            cfg.update(MECHS[mech])
+            if cfg.get("save_dir"):
+                cfg["save_dir"] = cfg["save_dir"].replace(j["tag"], tag)
+            new.append(dict(j, tag=tag, cfg=cfg)); have.add(tag)
+    tmp = JOBS + ".tmp"
+    json.dump(jobs + new, open(tmp, "w"), indent=1)
+    os.replace(tmp, JOBS)
+    print(len(new), "jobs appended ->", JOBS, [n["tag"] for n in new])
+
+
 def fails(job):
     p = os.path.join(RES, job["tag"] + ".fail")
     try:
@@ -221,5 +253,7 @@ if __name__ == "__main__":
         make_local8b_rec()
     elif sys.argv[1] == "make_local27b":
         make_local27b()
+    elif sys.argv[1] == "fill_table":
+        fill_table()
     else:
         work(int(sys.argv[2]), sys.argv[3])

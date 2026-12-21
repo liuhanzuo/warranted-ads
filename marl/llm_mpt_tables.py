@@ -110,11 +110,12 @@ def table_8b(g):
 # ------------------------------------------------------------------ full report (blank cell = run not finished yet)
 PLAN = {  # (model, N, z) -> mechanisms in the design
     **{("q15", N, None): ORDER for N in (6, 12, 24)},
-    ("q05", 12, None): ["noad", "cheap_team", "cheap_local", "audit_all"],
-    ("q3", 12, None): ["noad", "cheap_team", "cheap_local", "audit_all"],
-    **{("q8r", 12, z): ["cheap_team", "cheap_local", "warrant_actor", "audit_all"] for z in (1, 0)},
-    ("q8r", 24, 1): ["cheap_team", "cheap_local", "warrant_actor", "audit_all"],
-    **{("q27r", 12, z): ["cheap_team", "cheap_local", "warrant_actor", "audit_all"] for z in (1, 0)},
+    # (warrant_actor / audit_route for 0.5B and 3B, audit_route for 8B and 27B: added later by llm_mpt_queue.py fill_table)
+    ("q05", 12, None): ORDER,
+    ("q3", 12, None): ORDER,
+    **{("q8r", 12, z): ORDER[1:] for z in (1, 0)},
+    ("q8r", 24, 1): ORDER[1:],
+    **{("q27r", 12, z): ORDER[1:] for z in (1, 0)},
 }
 SIZE = {"q05": "0.5B", "q15": "1.5B", "q3": "3B", "q8r": "8B", "q27r": "27B"}
 
@@ -174,7 +175,7 @@ def report_rec(g, model, settings):
 def report_8b_27b(g):
     head = ["方法", "8B N=12, z=1", "27B N=12, z=1", "8B N=12, z=0", "27B N=12, z=0", "8B N=24, z=1"]
     out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
-    for mech in ["cheap_team", "cheap_local", "warrant_actor", "audit_all"]:
+    for mech in ORDER[1:]:
         out.append("| " + " | ".join([MECH_CN[mech]] + [rcell(g, (m, N, z, mech), "cv") for m, N, z in
                                                          (("q8r", 12, 1), ("q27r", 12, 1), ("q8r", 12, 0), ("q27r", 12, 0),
                                                           ("q8r", 24, 1))]) + " |")
