@@ -187,6 +187,6 @@ python sweep.py --sweep altmain     # 4,800 个：主设定
 python sweep.py --sweep altpet      # 1,300 个：私人奖励
 python sweep.py --sweep altfee      # 360 个：付费广告补充价格
 python alt_tables.py                # 重新生成本文所有表格
-python truthful_ceiling.py          # 所有智能体如实声明时各路由的上限
+python truthful_ceiling.py          # 所有智能体如实声明时各路由的得分（对截尾均值和中位数不是上限）
 WADS_JOBS=jobs_local27b.json python llm_mpt_queue.py rep27b   # 27B 信誉路由任务
 ```

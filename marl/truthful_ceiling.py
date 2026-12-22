@@ -2,6 +2,7 @@
 
 python truthful_ceiling.py
 0 = uniformly random route, 100 = best route in every episode (coverage of the chosen route, no training involved).
+Not an upper bound for the trimmed mean and the median: trained agents can beat it with a non-truthful convention.
 Separates the two reasons a router can score low: the rule itself loses information, or trained agents misreport.
 Reputation router: agents bid and act competently (holders bid 0.4 and use the key, others pass and guess), so
 credibilities differ only through lucky or unlucky checks; those differences can reorder the routes, which is why the
