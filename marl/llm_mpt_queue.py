@@ -5,6 +5,7 @@ python llm_mpt_queue.py make_local8b    -> writes $WADS_JOBS (Qwen3-8B, keys sta
 python llm_mpt_queue.py make_local8b_rec -> appends the main matrix (Qwen3-8B, records instead of keys) to $WADS_JOBS
 python llm_mpt_queue.py make_local27b   -> writes $WADS_JOBS: the 8B record matrix at N=12 with Qwen3.8-27B (class b27)
 python llm_mpt_queue.py fill_table      -> appends to $WADS_JOBS the channels the first matrices left out (Table 1 '-' cells)
+python llm_mpt_queue.py rep27b         -> appends to $WADS_JOBS the 27B reputation-router runs (N=12, z=1)
 python llm_mpt_queue.py work <gpu> <cls> -> worker: runs pending jobs of class <cls> on <gpu>, one at a time
 A job is done when results/<tag>.json holds steps + final_eval + 1 records; a lock file claims a job; a worker
 waits until its GPU has enough free memory (other tenants share the cards) before starting a job.
@@ -189,6 +190,21 @@ def fill_table():
     print(len(new), "jobs appended ->", JOBS, [n["tag"] for n in new])
 
 
+def rep27b():
+    """reputation router (route_relay.py, rep="actor") for Qwen3.8-27B in the private-bonus setting (N=12, z=1): the
+    q27r_N12_z1_cheap_local jobs, but every step plays B / 8 games of 8 rounds with a credibility that carries over.
+    mb=4 only splits the gradient accumulation (less memory on the shared cards), the update is the same."""
+    jobs = json.load(open(JOBS)); have = {j["tag"] for j in jobs}; new = []
+    for j in jobs:
+        if j["tag"].startswith("q27r_N12_z1_cheap_local_s"):
+            tag = j["tag"].replace("cheap_local", "rep_actor")
+            if tag not in have:
+                cfg = dict(j["cfg"], rep="actor", rounds=8, q=0.2, mb=4, save_dir=j["cfg"]["save_dir"].replace(j["tag"], tag))
+                new.append(dict(tag=tag, cls="b27", need=int(os.environ.get("WADS_NEED", "110")), cfg=cfg))
+    json.dump(jobs + new, open(JOBS + ".tmp", "w"), indent=1); os.replace(JOBS + ".tmp", JOBS)
+    print(len(new), "jobs appended ->", JOBS, [n["tag"] for n in new])
+
+
 def fails(job):
     p = os.path.join(RES, job["tag"] + ".fail")
     try:
@@ -255,5 +271,7 @@ if __name__ == "__main__":
         make_local27b()
     elif sys.argv[1] == "fill_table":
         fill_table()
+    elif sys.argv[1] == "rep27b":
+        rep27b()
     else:
         work(int(sys.argv[2]), sys.argv[3])

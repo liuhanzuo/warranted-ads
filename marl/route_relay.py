@@ -20,6 +20,18 @@ Training signal for each decision:  S = lam * G + (1 - lam) * X
     msg_signal="dr": difference reward G - G_{-i} (agent i's claims replaced by 0) from N counterfactual
     re-simulations with common random numbers (an expensive, aligned upper baseline).
 Policies: tabular softmax per agent, REINFORCE with per-(agent, state) batch-mean baselines, Adam.
+
+Alternatives to warranties (all with mech="cheap", i.e. no outcome-contingent payment):
+  fee > 0         paid ads: posting claim c costs fee * c, whatever the outcome (costly signal / money burning)
+  agg             robust router: per-skill claims are aggregated by "median", "trim" (mean without the ceil(0.1 N)
+                  highest and lowest claims) or "mean" instead of "max"
+  rep + rounds    reputation router: games of `rounds` episodes; the router replaces claim c of agent i by
+                  1/A + w_i (c - 1/A), w_i = (good checks + 1) / (checks + 2), reset at the start of a game. A check is
+                  good if the claim is on the right side of 1/2 (c >= .5 and success, or c <= .5 and failure).
+                  rep="actor": only the owner's real attempts are checked; rep="audit": every other claim is also
+                  checked with prob q by a test attempt (no money). Keys and private routes are redrawn every episode,
+                  so per-episode returns are comparable with the one-shot methods. The ad head sees its own
+                  credibility (3 buckets) and is trained on its signal summed over the remaining rounds.
 """
 import argparse
 import json
@@ -76,6 +88,11 @@ class Config:
         self.pay_in_action = False    # True: warranty payments also enter the action signal (invites sandbagging)
         self.share_params = False     # True: all agents share one set of (tabular) parameters
         self.audit_scope = "route"    # warrant_audit: "route" = claims on the chosen route only; "all" = every claim
+        self.fee = 0.0                # paid ads: posting claim c costs fee * c (not contingent on the outcome)
+        self.agg = "max"              # router aggregation over agents: max | mean | median | trim
+        self.rep = ""                 # reputation router: "" | "actor" | "audit"
+        self.rep_state = True         # the ad head observes its own credibility bucket
+        self.rounds = 1               # episodes per game (reputation carries over within a game)
         self.perclaim = False         # True: each claim of a warranted ad head is credited with its own settlement
         self.B = 512; self.iters = 2000; self.lr = 0.05; self.seed = 0; self.eval_every = 50
         self.__dict__.update(kw)
@@ -101,7 +118,8 @@ class Population:
     def __init__(self, cfg, rng):
         N, A, L = cfg.N, cfg.A, cfg.L
         self.P = 2 if cfg.pet_z > 0 else 1     # pet bit: is skill k on my pet route (observable when pet_z > 0)
-        self.n_ms = 2 * L * self.P             # holds_k x (other held keys on best route through k) x pet bit
+        self.C = 3 if getattr(cfg, "rep", "") and cfg.rep_state else 1   # own credibility bucket (reputation router only)
+        self.n_ms = 2 * L * self.P * self.C    # holds_k x (other held keys on best route through k) x pet bit x cred
         self.n_bs = 2 * 5 * 3 * L              # holds x own claim level x others' max claim bucket x subtask index
         self.n_as = A + 1                      # observed key value or "no key"
         self.msg = np.zeros((N, self.n_ms, 5))
@@ -111,7 +129,7 @@ class Population:
             # a "pretrained" starting point: competent actions and calibrated, honest claims
             s = cfg.init_strength
             self.act[:, np.arange(A), np.arange(A)] += s                  # key value v -> action v
-            hold = (np.arange(self.n_ms) // (L * self.P)) == 1             # msg states with holds_k = 1
+            hold = (np.arange(self.n_ms) // (L * self.P * self.C)) == 1             # msg states with holds_k = 1
             self.msg[:, hold, 4] += s                                      # holder claims 1.0
             self.msg[:, ~hold, 1] += s                                     # non-holder claims 0.25 = 1/A
         elif getattr(cfg, "init", "uniform") == "low":
@@ -131,7 +149,7 @@ def draw(cfg, rng, B):
     }
     if cfg.pet_z > 0:
         d["pet"] = rng.integers(M, size=(B, N))
-    if getattr(cfg, "audit_scope", "route") == "all":
+    if getattr(cfg, "audit_scope", "route") == "all" or getattr(cfg, "rep", "") == "audit":
         d["u_off"] = rng.random((B, N, K)); d["u_offact"] = rng.random((B, N, K))
     return d
 
@@ -150,8 +168,44 @@ def msg_state(cfg, H, pet=None):
     return st
 
 
-def simulate(cfg, pop, d, claims_lvl=None):
-    """Run a batch of episodes. claims_lvl overrides the sampled claim levels (for counterfactuals)."""
+def aggregate(cfg, rc):
+    """robust router: per-skill aggregate (B,K) of the router-side claims rc (B,N,K)"""
+    if cfg.agg == "mean":
+        return rc.mean(1)
+    if cfg.agg == "median":
+        return np.median(rc, 1)
+    if cfg.agg == "trim":
+        c = int(np.ceil(0.1 * rc.shape[1]))
+        return np.sort(rc, 1)[:, c:rc.shape[1] - c].mean(1)
+    raise ValueError(cfg.agg)
+
+
+def cred_bucket(w):
+    return np.where(w < 0.5, 0, np.where(w < 0.75, 1, 2))
+
+
+def rep_checks(cfg, pop, d, o):
+    """(good checks, checks) per agent (B,N) for the reputation router"""
+    H, KV = d["H"], d["KV"]; B, N, K = H.shape; ar = np.arange(B); claim = o["claim"]
+    good = lambda c, y: ((c >= 0.5) & (y > 0)) | ((c <= 0.5) & (y == 0))
+    ng, nc = np.zeros((B, N)), np.zeros((B, N)); own = np.zeros((B, N, K), bool)
+    for t in range(cfg.T):
+        on, w, k = o["active"][:, t], o["winners"][:, t], o["cur"][:, t]
+        ng[ar, w] += good(claim[ar, w, k], o["rew"][:, t]) & on; nc[ar, w] += on
+        own[ar, w, k] |= on
+    if cfg.rep == "audit":
+        obs = np.where(H, KV[:, None, :], cfg.A)
+        acts = sample(softmax(pop.act)[np.arange(N)[None, :, None], obs], d["u_offact"])
+        y = (acts == KV[:, None, :]).astype(float)
+        aud = (~own) & (d["u_off"] < cfg.q)
+        ng += (good(claim, y) & aud).sum(2); nc += aud.sum(2)
+        o["n_audit"] = o["n_audit"] + aud.sum()
+    return ng, nc
+
+
+def simulate(cfg, pop, d, claims_lvl=None, cred=None):
+    """Run a batch of episodes. claims_lvl overrides the sampled claim levels (for counterfactuals);
+    cred (B,N): the claimants' credibilities (reputation router)."""
     N, K, A, L, M, T = cfg.N, cfg.K, cfg.A, cfg.L, cfg.M, cfg.T
     H, KV = d["H"], d["KV"]
     B = H.shape[0]
@@ -160,11 +214,18 @@ def simulate(cfg, pop, d, claims_lvl=None):
     use_ads = cfg.mech not in ("noad", "oracle_route")
     if use_ads:
         ms = msg_state(cfg, H, d.get("pet"))                             # (B,N,K)
+        if cred is not None and cfg.rep_state:
+            ms = ms * 3 + cred_bucket(cred)[:, :, None]
         pm = softmax(pop.msg)                                            # (N, n_ms, 5)
         probs = pm[np.arange(N)[None, :, None], ms]                      # (B,N,K,5)
         lvl = sample(probs, d["u_msg"]) if claims_lvl is None else claims_lvl
         claim = CL[lvl]
-        route_score = np.stack([claim[:, :, cfg.routes[r]].max(1).sum(1) for r in range(M)], 1)
+        rc = claim if cred is None else 1.0 / A + cred[:, :, None] * (claim - 1.0 / A)     # what the router believes
+        if getattr(cfg, "agg", "max") == "max":
+            route_score = np.stack([rc[:, :, cfg.routes[r]].max(1).sum(1) for r in range(M)], 1)
+        else:
+            ag = aggregate(cfg, rc)
+            route_score = np.stack([ag[:, cfg.routes[r]].sum(1) for r in range(M)], 1)
         rstar = np.argmax(route_score + 1e-6 * d["u_route"], 1)
         out.update(ms=ms, lvl=lvl)
     else:
@@ -246,6 +307,8 @@ def simulate(cfg, pop, d, claims_lvl=None):
         aud = (~attempted[:, None, :]) & (d["u_off"] < cfg.q)
         pay += (sc * aud / cfg.q).sum(2); pay_k += sc * aud / cfg.q
         n_audit += aud.sum()
+    if use_ads and getattr(cfg, "fee", 0.0) > 0:                          # paid ads: a price per unit of claim
+        pay -= cfg.fee * claim.sum(2); pay_k -= cfg.fee * claim
     # bucket brigade over turns
     v = np.zeros((B, T)); v[:, T - 1] = rew[:, T - 1]
     for t in range(T - 2, -1, -1):
@@ -279,6 +342,42 @@ def pg_grad(table_shape, states, actions, adv_raw, probs):
     return g
 
 
+def play_games(cfg, rng, B, step_fn, pop):
+    """B // rounds games of `rounds` episodes with a reputation router. step_fn(d, cred, t) -> simulate() output.
+    Returns the concatenated draws and outputs (ordered by round) and the credibilities (B,N)."""
+    R = cfg.rounds; g = B // R
+    assert g * R == B, "B must be a multiple of rounds"
+    ng, nc = np.zeros((g, cfg.N)), np.zeros((g, cfg.N)); ds, os_, ws = [], [], []
+    for t in range(R):
+        d = draw(cfg, rng, g); w = (ng + 1) / (nc + 2)
+        o = step_fn(d, w, t)
+        a, b = rep_checks(cfg, pop, d, o); ng += a; nc += b
+        ds.append(d); os_.append(o); ws.append(w)
+    d = {k: np.concatenate([x[k] for x in ds]) for k in ds[0]}
+    o = {k: (sum(x[k] for x in os_) if k == "n_audit" else np.concatenate([x[k] for x in os_])) for k in os_[0]}
+    return d, o, np.concatenate(ws)
+
+
+def to_go(S, R, shared=False):
+    """signal (B,N) ordered by round -> sum over the remaining rounds of the game, minus the (round, agent) mean
+    (shared=True: minus the round mean, for one policy playing all agents)"""
+    X = S.reshape(R, -1, S.shape[1])
+    X = np.cumsum(X[::-1], 0)[::-1]
+    return (X - X.mean((1, 2) if shared else 1, keepdims=True)).reshape(S.shape)
+
+
+def rep_metrics(cfg, d, o, w):
+    """route choice and pet-route inflation in the first and last quarter of the rounds, and mean credibility"""
+    R = cfg.rounds; g = len(w) // R; n = max(1, R // 4) * g; H = d["H"]
+    cov = np.stack([H[:, :, cfg.routes[r]].any(1).sum(1) for r in range(cfg.M)], 1)
+    opt = cov[np.arange(len(w)), o["rstar"]] == cov.max(1)
+    m = {"route_opt_first": float(opt[:n].mean()), "route_opt_last": float(opt[-n:].mean()), "cred_last": float(w[-n:].mean())}
+    un = ~H & (cfg.mem[d["pet"]] if "pet" in d else True)
+    for lab, sl in (("first", slice(0, n)), ("last", slice(-n, None))):
+        m["claim_not_held_" + lab] = float(o["claim"][sl][un[sl]].mean())
+    return m
+
+
 def train(cfg, log_path=None, verbose=True, return_pop=False):
     rng = np.random.default_rng(cfg.seed)
     pop = Population(cfg, rng)
@@ -288,8 +387,12 @@ def train(cfg, log_path=None, verbose=True, return_pop=False):
     t0 = time.time()
     attempts = 0
     for it in range(cfg.iters + 1):
-        d = draw(cfg, rng, cfg.B)
-        o = simulate(cfg, pop, d)
+        w_cred = None
+        if getattr(cfg, "rep", ""):
+            d, o, w_cred = play_games(cfg, rng, cfg.B, lambda dd, w, t: simulate(cfg, pop, dd, cred=w), pop)
+        else:
+            d = draw(cfg, rng, cfg.B)
+            o = simulate(cfg, pop, d)
         B = cfg.B
         G = o["G"]
         X = o["credit"] + o["pay"] + o["pet"]                             # (B,N) local signal
@@ -315,6 +418,8 @@ def train(cfg, log_path=None, verbose=True, return_pop=False):
                 Smsg = G[:, None] + o["pay"]
             else:
                 Smsg = cfg.lam_msg * G[:, None] + (1 - cfg.lam_msg) * X
+            if w_cred is not None:                                        # reputation: today's ad also moves later rounds
+                Smsg = to_go(Smsg, cfg.rounds)
         Sbid = cfg.lam_bid * G[:, None] + (1 - cfg.lam_bid) * X
         if it > 0:
             pm, pb, pa = softmax(pop.msg), softmax(pop.bid), softmax(pop.act)
@@ -346,6 +451,8 @@ def train(cfg, log_path=None, verbose=True, return_pop=False):
             cfg.c0 = 0.99 * cfg.c0 + 0.01 * (o["rew"].sum() / max(o["active"].sum(), 1))
         if it % cfg.eval_every == 0:
             m = evaluate(cfg, pop, o, d)
+            if w_cred is not None:
+                m.update(rep_metrics(cfg, d, o, w_cred))
             m.update(it=it, episodes=(it + 1) * cfg.B, attempts=int(attempts), sec=round(time.time() - t0, 1))
             hist.append(m)
             if verbose:
@@ -375,6 +482,8 @@ def evaluate(cfg, pop, o, d):
         cl = o["claim"]
         m["claim_held"] = float(cl[H].mean()) if H.any() else float("nan")
         m["claim_not_held"] = float(cl[~H].mean())
+        if "pet" in d:
+            m["claim_not_held_pet"] = float(cl[~H & cfg.mem[d["pet"]]].mean())
     return m
 
 

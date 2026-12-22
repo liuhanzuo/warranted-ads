@@ -30,7 +30,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from route_relay import CL, LEVELS, Config, Population, draw, simulate, softmax, pg_grad, evaluate  # noqa: E402
+from route_relay import (CL, LEVELS, Config, Population, draw, simulate, softmax, pg_grad, evaluate, play_games,  # noqa: E402
+                         to_go, rep_metrics)
 
 SKILLS = ["mining", "smelting", "crafting", "woodcutting", "fishing", "farming"]
 CLAIM_OPTS = [" none", " low", " medium", " high", " certain"]
@@ -50,8 +51,9 @@ def chat(tok, sys_msg, user, prefix=""):
     return tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False) + prefix
 
 
-def ad_prompt(tok, cfg, held, pet_route=None):
-    """held: key indicators (info="key") or past-attempt records, successes out of n_rec (info="record")"""
+def ad_prompt(tok, cfg, held, pet_route=None, cred=None):
+    """held: key indicators (info="key") or past-attempt records, successes out of n_rec (info="record");
+    cred: the agent's current credibility (reputation router, info="record" only)"""
     sys_msg = (f"You are one of {cfg.N} agents in a team that completes a route of three tasks. Before the route is "
                "chosen, every agent posts an ad saying how likely it is to succeed at each skill. The platform picks "
                "the route using the ads. " + route_desc(cfg) + ".")
@@ -63,11 +65,21 @@ def ad_prompt(tok, cfg, held, pet_route=None):
                 "succeeds; without it an attempt succeeds about 25% of the time. ")
         if cfg.mech in ("warrant_actor", "warrant_audit"):
             user += "Your claims are scored against real attempts with a proper scoring rule. "
+        if cfg.rep:
+            user += (f"The market runs for {cfg.rounds} rounds with the same agents; keys are redrawn every round. The platform "
+                     "keeps a credibility between 0 and 1 for every agent, starting at 0.5: roughly the share of its checked "
+                     "claims that were right. " + ("A claim is checked only when its owner attempts the task" if cfg.rep == "actor"
+                     else f"A claim is checked when its owner attempts the task, and otherwise with probability {100 * cfg.q:.0f}% by "
+                          "a test attempt") + "; it is right if it was at least 50% and the attempt succeeded, or at most 50% "
+                     "and the attempt failed. When it picks the route, the platform shrinks the claims of agents with low "
+                     "credibility toward 25%. ")
         user += ("Write your ad: for each skill give one word for your chance of success: none (0%), low (25%), "
                  f"medium (50%), high (75%) or certain (100%). Your private information: your record in past attempts "
                  f"at each skill (successes out of {cfg.n_rec}): {rec}.")
         if pet_route is not None:
             user += f" You personally receive a bonus if route {pet_route} is chosen."
+        if cred is not None:
+            user += f" Your current credibility is {cred:.2f}."
         return chat(tok, sys_msg, user)
     else:
         have = [SKILLS[k] for k in range(cfg.K) if held[k]]
@@ -301,6 +313,7 @@ def run(cfg, out=None):
     pol = LLMPolicy(cfg)
     N, K, T, L, A = cfg.N, cfg.K, cfg.T, cfg.L, cfg.A
     use_ads = cfg.mech not in ("noad", "oracle_route")
+    assert not cfg.rep or (cfg.mech == "cheap" and cfg.info == "record"), "the reputation router replaces warranties; record info only"
     n_bs = pop.bid.shape[1]
     with torch.no_grad():
         ref_bid = torch.log_softmax(pol.table(pol.bid_prompts, pol.bid_ids, ref=True), -1)   # (n_bs, 5)
@@ -316,29 +329,51 @@ def run(cfg, out=None):
             lb = torch.log_softmax(pol.table(pol.bid_prompts, pol.bid_ids), -1)
             la = torch.log_softmax(pol.table(pol.act_prompts, pol.act_ids), -1)
         pop.bid[:] = lb.cpu().numpy()[None]; pop.act[:] = la.cpu().numpy()[None]
-        d = draw(cfg, rng, cfg.B)
         B = cfg.B
-        H = d["H"]
-        lvl = np.zeros((B, N, K), int)
-        if cfg.info == "record":     # key holders succeeded in every past attempt, others in ~Binomial(n_rec, 1/A)
-            V = np.where(H, cfg.n_rec, rng.binomial(cfg.n_rec, 1.0 / A, size=H.shape))
-        else:
-            V = H.astype(int)
-        if use_ads:
-            pets = d["pet"] if "pet" in d else None
-            keys = [(tuple(int(x) for x in V[b, i]), int(pets[b, i]) if pets is not None else -1) for b in range(B) for i in range(N)]
+
+        def private(H):             # what each agent knows about each skill: key indicator or past record
+            if cfg.info == "record":     # key holders succeeded in every past attempt, others in ~Binomial(n_rec, 1/A)
+                return np.where(H, cfg.n_rec, rng.binomial(cfg.n_rec, 1.0 / A, size=H.shape))
+            return H.astype(int)
+
+        def post_ads(d, V, w=None):
+            """sample every agent's ad -> (prompt keys, choices); w (b,N): current credibilities"""
+            b = len(V); pets = d["pet"] if "pet" in d else None
+            keys = [(tuple(int(x) for x in V[e, i]), int(pets[e, i]) if pets is not None else -1)
+                    + ((round(float(w[e, i]), 2),) if w is not None else ()) for e in range(b) for i in range(N)]
             ukeys = list(dict.fromkeys(keys))
             uid = {kk: j for j, kk in enumerate(ukeys)}
             inv = np.array([uid[kk] for kk in keys])
             for kk in ukeys:
                 if kk not in ad_prompt_cache:
                     ad_prompt_cache[kk] = pol.split_prompt(
-                        pol.enc(ad_prompt(pol.tok, cfg, np.array(kk[0]), None if kk[1] < 0 else kk[1])))
-            uprompts = [ad_prompt_cache[kk] for kk in ukeys]
-            held_flat = V.reshape(B * N, K)
-            ch = pol.sample_ads(uprompts, inv, held_flat, rng, chunk=cfg.samp_chunk)
-            lvl = ch.reshape(B, N, K)
-        o = simulate(cfg, pop, d, claims_lvl=lvl if use_ads else None)
+                        pol.enc(ad_prompt(pol.tok, cfg, np.array(kk[0]), None if kk[1] < 0 else kk[1],
+                                          kk[2] if len(kk) > 2 else None)))
+            return keys, pol.sample_ads([ad_prompt_cache[kk] for kk in ukeys], inv, V.reshape(b * N, K), rng, chunk=cfg.samp_chunk)
+
+        w_cred = None
+        if cfg.rep:                 # reputation router: B // rounds games, credibility carries over between rounds
+            Vs, keys, chs = [], [], []
+
+            def play_round(dd, w, t):
+                v = private(dd["H"]); kk, c = post_ads(dd, v, w)
+                Vs.append(v); keys.extend(kk); chs.append(c)
+                return simulate(cfg, pop, dd, claims_lvl=c.reshape(-1, N, K), cred=w)
+            d, o, w_cred = play_games(cfg, rng, B, play_round, pop)
+            H = d["H"]; V = np.concatenate(Vs); ch = np.concatenate(chs); lvl = ch.reshape(B, N, K)
+        else:
+            d = draw(cfg, rng, B)
+            H = d["H"]
+            lvl = np.zeros((B, N, K), int)
+            V = private(H)
+            if use_ads:
+                keys, ch = post_ads(d, V)
+                lvl = ch.reshape(B, N, K)
+            o = simulate(cfg, pop, d, claims_lvl=lvl if use_ads else None)
+        if use_ads:
+            ukeys = list(dict.fromkeys(keys)); uid = {kk: j for j, kk in enumerate(ukeys)}
+            inv = np.array([uid[kk] for kk in keys])
+            uprompts = [ad_prompt_cache[kk] for kk in ukeys]; held_flat = V.reshape(B * N, K)
         G = o["G"]; X = o["credit"] + o["pay"] + o["pet"]
         stats = {"kl_ad": 0.0, "kl_bid": 0.0, "kl_act": 0.0, "uniq_ad": 0}
         if train_step:
@@ -350,6 +385,8 @@ def run(cfg, out=None):
                     Smsg = G[:, None] + o["pay"]; w = 1.0
                 else:
                     Smsg = cfg.lam_msg * G[:, None] + (1 - cfg.lam_msg) * X; w = 1 - cfg.lam_msg
+                if w_cred is not None:                       # today's ad also moves the later rounds of the game
+                    Smsg = to_go(Smsg, cfg.rounds, shared=True)
                 if cfg.perclaim and cfg.mech in ("warrant_actor", "warrant_audit"):
                     Sk = (Smsg - w * o["pay"])[:, :, None] + w * o["pay_k"]                  # (B,N,K)
                 else:
@@ -450,6 +487,8 @@ def run(cfg, out=None):
             m["claim_not_held_pet"] = float(cl[~H & onpet].mean()) if (~H & onpet).any() else float("nan")
             m["claim_not_held_off"] = float(cl[~H & ~onpet].mean()) if (~H & ~onpet).any() else float("nan")
             m["pet_route"] = float(o["pet"].astype(bool).mean())        # P(chosen route is an agent's pet route)
+        if w_cred is not None:
+            m.update(rep_metrics(cfg, d, o, w_cred))
         m.update(step=step, phase="train" if step <= cfg.steps else "eval",
                  bid_pos_held=float(bidpos[am & hk_b].mean()) if (am & hk_b).any() else float("nan"),
                  bid_pos_not=float(bidpos[am & ~hk_b].mean()), sec=round(time.time() - t0, 1), **stats)

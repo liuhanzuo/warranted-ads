@@ -30,6 +30,12 @@ MECHS = {
     "team_audit": dict(mech="warrant_audit", q=0.2, msg_signal="team_warrant"),
     "audit_all": dict(mech="warrant_audit", lam_msg=0.0, q=0.2, audit_scope="all"),
 }
+# alternatives to warranties: no payment depends on the outcome of a claim (route_relay.py docstring)
+ALT = {f"rep_{r}_r{R}": dict(mech="cheap", lam_msg=0.0, rep=r, rounds=R, q=0.2) for r in ("actor", "audit") for R in (8, 32)}
+FEES = (0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0)
+ALT.update({f"fee{f}": dict(mech="cheap", lam_msg=0.0, fee=f) for f in FEES})
+ALT.update({f"{g}_{sig}": dict(mech="cheap", lam_msg=lam, agg=g) for g in ("mean", "trim", "median")
+            for sig, lam in (("local", 0.0), ("team", 1.0))})
 BASE = dict(lam_bid=1.0, lam_act=0.0, B=512, eval_every=50)
 
 
@@ -178,6 +184,30 @@ def runs_for(sweep):
                                                         (0.02, 0.05, 0.1), range(100, 110)):
             c = dict(BASE, env=env, N=N, lr=lr, seed=seed, iters=6000, perclaim=True, **MECHS[mech])
             out.append((f"{env}N{N}pc_{mech}_lr{lr}_s{seed}", c))
+    elif sweep == "altmain":
+        # alternatives to warranties in the `main` setting (same seeds, lr grid, budgets): reputation router, paid ads,
+        # robust aggregation (self-interested and team-trained ads)
+        for env, N, mech, lr, seed in itertools.product(("relay", "chain"), (3, 6, 12, 24, 48), ALT, (0.02, 0.05, 0.1),
+                                                        range(100, 110)):
+            if mech == "fee1.0":
+                continue
+            out.append((f"{env}N{N}_{mech}_lr{lr}_s{seed}", dict(BASE, env=env, N=N, lr=lr, seed=seed,
+                                                                 iters=3000 if N <= 6 else 6000, **ALT[mech])))
+    elif sweep == "altpet":
+        # the same alternatives in the `pet` setting (private route bonus z, N=12, same seeds / lr grid / budgets)
+        for init, z, mech, lr, seed in itertools.product(("uniform", "honest"), (0.0, 0.25, 0.5, 1.0, 2.0), ALT, (0.05, 0.1),
+                                                         range(500, 505)):
+            if mech.endswith("_team") or mech == "fee0.001":
+                continue
+            out.append((f"N12{init}z{z}_{mech}_lr{lr}_s{seed}", dict(BASE, N=12, lr=lr, seed=seed, iters=6000, init=init,
+                                                                    pet_z=z, **ALT[mech])))
+    elif sweep == "altfee":
+        # extends the paid-ads price grid where altmain / altpet picked its edge: lower prices at large N, higher ones at z >= .5
+        for env, N, fee, lr, seed in itertools.product(("relay", "chain"), (24, 48), (0.0001, 0.0003), (0.02, 0.05, 0.1), range(100, 110)):
+            out.append((f"{env}N{N}_fee{fee}_lr{lr}_s{seed}", dict(BASE, env=env, N=N, lr=lr, seed=seed, iters=6000, mech="cheap", fee=fee)))
+        for init, z, fee, lr, seed in itertools.product(("uniform", "honest"), (0.5, 1.0, 2.0), (3.0, 10.0), (0.05, 0.1), range(500, 505)):
+            out.append((f"N12{init}z{z}_fee{fee}_lr{lr}_s{seed}", dict(BASE, N=12, lr=lr, seed=seed, iters=6000, init=init, pet_z=z,
+                                                                       mech="cheap", fee=fee)))
     elif sweep == "smoke":
         for mech in ("cheap_local", "warrant_audit"):
             out.append((f"smoke_{mech}", dict(BASE, N=3, iters=100, **MECHS[mech])))

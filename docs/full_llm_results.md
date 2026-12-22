@@ -183,3 +183,5 @@ python llm_mpt_tables.py report                                   # 重新生成
 WADS_JOBS=jobs_local27b.json python llm_mpt_queue.py make_local27b # 27B 任务表
 WADS_RES=results/llm_mpt27b WADS_JOBS=jobs_local27b.json python llm_mpt_queue.py work <gpu> b27
 ```
+
+担保之外的替代方案（信誉路由、付费广告、稳健聚合）的比较见 `docs/baseline_results.md`。
