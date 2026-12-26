@@ -1,0 +1,9 @@
+# full-LLM training environment (Python 3.12); torch from https://download.pytorch.org/whl/cu132
+# Qwen3.8-27B also needs: fla-core flash-linear-attention==0.6.2 einops (triton comes with torch)
+accelerate==1.16.0
+numpy==2.5.5
+peft==0.22.0
+safetensors==0.8.0
+tokenizers==0.23.3
+torch==2.16.0+cu132
+transformers==5.27.1

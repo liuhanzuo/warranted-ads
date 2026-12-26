@@ -6,6 +6,7 @@ python llm_mpt_queue.py make_local8b_rec -> appends the main matrix (Qwen3-8B, r
 python llm_mpt_queue.py make_local27b   -> writes $WADS_JOBS: the 8B record matrix at N=12 with Qwen3.8-27B (class b27)
 python llm_mpt_queue.py fill_table      -> appends to $WADS_JOBS the channels the first matrices left out (Table 1 '-' cells)
 python llm_mpt_queue.py rep27b         -> appends to $WADS_JOBS the 27B reputation-router runs (N=12, z=1)
+python llm_mpt_queue.py long8b         -> appends to $WADS_JOBS the 600-step Qwen3-8B check (N=12, z=1)
 python llm_mpt_queue.py work <gpu> <cls> -> worker: runs pending jobs of class <cls> on <gpu>, one at a time
 A job is done when results/<tag>.json holds steps + final_eval + 1 records; a lock file claims a job; a worker
 waits until its GPU has enough free memory (other tenants share the cards) before starting a job.
@@ -205,6 +206,22 @@ def rep27b():
     print(len(new), "jobs appended ->", JOBS, [n["tag"] for n in new])
 
 
+def long8b():
+    """is Qwen3-8B at N=12, z=1 undertrained? The no-ads, local-credit cheap and full-audit jobs with 600 instead of 200
+    steps, nothing else changed (tags q8r600_*, which llm_mpt_tables.parse ignores, so published tables stay the same).
+    The no-ads runs are needed because the coordination value is measured from a no-ads market trained equally long."""
+    jobs = json.load(open(JOBS)); by = {j["tag"]: j for j in jobs}; new = []
+    for stem in ("N12_noad", "N12_z1_cheap_local", "N12_z1_audit_all"):
+        for seed in (0, 1, 2):
+            old = f"q8r_{stem}_s{seed}"; tag = f"q8r600_{stem}_s{seed}"
+            if tag not in by:
+                cfg = dict(by[old]["cfg"], steps=600, save_dir=by[old]["cfg"]["save_dir"].replace(old, tag))
+                new.append(dict(by[old], tag=tag, cls="long8b", cfg=cfg))
+    new.sort(key=lambda j: "noad" in j["tag"])           # long jobs first
+    json.dump(jobs + new, open(JOBS + ".tmp", "w"), indent=1); os.replace(JOBS + ".tmp", JOBS)
+    print(len(new), "jobs appended ->", JOBS, [n["tag"] for n in new])
+
+
 def fails(job):
     p = os.path.join(RES, job["tag"] + ".fail")
     try:
@@ -273,5 +290,7 @@ if __name__ == "__main__":
         fill_table()
     elif sys.argv[1] == "rep27b":
         rep27b()
+    elif sys.argv[1] == "long8b":
+        long8b()
     else:
         work(int(sys.argv[2]), sys.argv[3])
